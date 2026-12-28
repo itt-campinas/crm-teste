@@ -1,30 +1,47 @@
-import { acceptInvite, getUser, handleAuthCallback, login, logout, oauthLogin, updateUser } from '@netlify/identity'
-import { $, carregar, dados, quandoPerderSessao } from './comum.js'
+import { acceptInvite, getUser, handleAuthCallback, login, logout, oauthLogin, requestPasswordRecovery, updateUser } from '@netlify/identity'
+import { montarCadastros, mostrarCadastros } from './cadastros.js'
+import { $, carregar, dados, el, esvaziar, quandoPerderSessao } from './comum.js'
+import { ENTIDADES } from './entidades.js'
+import { montarEntradas, mostrarEntradas } from './entradas.js'
 import { mostrarFila } from './fila.js'
-import { mostrarPessoas } from './pessoas.js'
 import { abrirRegistro } from './registro.js'
+import { montarUsuarios, mostrarUsuarios } from './usuarios.js'
 
 let convite = null
 let recuperando = false
 
+const TELAS = [['fila', 'Minha fila'], ['entradas', 'Entradas'], ...Object.entries(ENTIDADES).map(([e, d]) => [e, d.titulo]), ['usuarios', 'Usuários']]
+montarEntradas()
+montarCadastros()
+montarUsuarios()
+
 function mostrar(tela) {
-  for (const id of ['carregando', 'acesso', 'fila', 'cadastro']) $(id).hidden = id !== tela
-  const dentro = tela === 'fila' || tela === 'cadastro'
+  for (const id of ['carregando', 'acesso']) $(id).hidden = id !== tela
+  let dentro = false
+  for (const [nome] of TELAS) {
+    const atual = nome === tela
+    dentro ||= atual
+    $(nome === 'fila' ? 'fila' : `tela-${nome}`).hidden = !atual
+    $(`ir-${nome}`).setAttribute('aria-current', atual ? 'page' : 'false')
+  }
   $('sessao').hidden = $('barra').hidden = !dentro
-  $('ir-fila').setAttribute('aria-current', tela === 'fila' ? 'page' : 'false')
-  $('ir-cadastro').setAttribute('aria-current', tela === 'cadastro' ? 'page' : 'false')
+}
+
+for (const [nome, titulo] of TELAS) {
+  if (nome !== 'fila') $('registrar').before(el('button', titulo, { id: `ir-${nome}`, type: 'button' }))
+  $(`ir-${nome}`).addEventListener('click', () => {
+    $('aviso').textContent = ''
+    mostrar(nome)
+  })
 }
 
 document.addEventListener('dados', () => {
+  $('ir-usuarios').hidden = dados.perfil !== 'Administrador'
   mostrarFila()
-  mostrarPessoas()
+  mostrarEntradas()
+  mostrarCadastros()
+  mostrarUsuarios()
 })
-for (const tela of ['fila', 'cadastro']) {
-  $(`ir-${tela}`).addEventListener('click', () => {
-    $('aviso').textContent = ''
-    mostrar(tela)
-  })
-}
 $('registrar').addEventListener('click', () => abrirRegistro())
 
 async function entrar(usuario) {
@@ -45,11 +62,11 @@ async function entrar(usuario) {
 
 function telaAcesso(erro = '') {
   const novaSenha = Boolean(convite || recuperando)
-  $('acesso-titulo').textContent = convite ? 'Aceitar o convite' : recuperando ? 'Criar nova senha' : 'Entrar no cadastro'
+  $('acesso-titulo').textContent = convite ? 'Aceitar o convite' : recuperando ? 'Criar nova senha' : 'Entrar no CRM'
   $('acesso-texto').textContent = convite
     ? 'Crie uma senha com pelo menos 8 caracteres para concluir.'
     : recuperando ? 'Escolha uma senha com pelo menos 8 caracteres.' : 'O acesso é só para pessoas convidadas.'
-  $('google').hidden = $('ou').hidden = $('campo-email').hidden = novaSenha
+  $('google').hidden = $('ou').hidden = $('campo-email').hidden = $('esqueci').hidden = novaSenha
   const f = $('form-acesso').elements
   f.email.disabled = novaSenha
   f.senha.autocomplete = novaSenha ? 'new-password' : 'current-password'
@@ -93,9 +110,22 @@ $('form-acesso').addEventListener('submit', async (ev) => {
   }
 })
 
+$('esqueci').addEventListener('click', async () => {
+  const { email } = $('form-acesso').elements
+  if (!email.value.trim() || !email.checkValidity()) {
+    $('acesso-erro').textContent = 'Escreva o seu e-mail acima e clique de novo.'
+    email.focus()
+    return
+  }
+  $('esqueci').disabled = true
+  await requestPasswordRecovery(email.value.trim()).catch(() => {})
+  $('esqueci').disabled = false
+  $('acesso-erro').textContent = 'Se este e-mail tiver acesso, chegará uma mensagem com o link para criar a senha.'
+})
+
 $('sair').addEventListener('click', async () => {
   await logout().catch(() => {})
-  Object.assign(dados, { pessoas: [], tarefas: [], equipe: [] })
+  esvaziar()
   document.dispatchEvent(new Event('dados'))
   telaAcesso()
 })
