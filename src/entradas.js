@@ -1,4 +1,4 @@
-import { $, api, dados, dataBR, el, gravar, mostrarErros, opcoes } from './comum.js'
+import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
 import { CANAIS, diasUteis, validarEntrada } from './dominio.js'
 import { abrirFicha } from './cadastros.js'
 import { montarLista } from './lista.js'
@@ -40,7 +40,7 @@ function alternarNovo() {
 function abrirEntrada() {
   form.reset()
   mostrarErros(form)
-  form.querySelector('.erro-geral').textContent = ''
+  mensagem(form.querySelector('.erro-geral'))
   envio = crypto.randomUUID()
   campos.pessoa_id.replaceChildren(el('option', 'Contato novo', { value: '' }), ...dados.pessoas.map((p) => el('option', p.nome, { value: p.id })))
   campos.canal.replaceChildren(el('option', 'Escolha', { value: '' }), ...opcoes(CANAIS))
@@ -61,7 +61,7 @@ form.addEventListener('submit', async (ev) => {
   mostrarErros(form, erros ?? {})
   if (erros) return
   if (await gravar(form, $('entrada-salvar'), () => api('entradas', { metodo: 'POST', corpo }))) {
-    $('aviso').textContent = `Entrada salva. A tarefa de responder está na fila, até ${dataBR(corpo.prazo)}.`
+    avisar(`Entrada salva. A tarefa de responder está na fila, até ${dataBR(corpo.prazo)}.`)
   }
 })
 $('entrada-cancelar').addEventListener('click', () => $('entrada').close())

@@ -87,8 +87,19 @@ dialog form{display:grid;gap:16px}
 #ajuda summary:hover{background:var(--destaque)}
 #ajuda .icone{font-size:1.2rem}
 #ajuda details p{padding:0 14px 12px 50px}
-#aviso{padding-block:14px 0;font-weight:700}
-#aviso:empty{display:none}
+/* Fora da identidade visual de propósito: a cor precisa chamar a atenção. */
+.mensagem{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-weight:700;overflow-wrap:anywhere;animation:chegar .25s ease-out}
+.mensagem svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mensagem[data-tipo=certo]{background:#1a7f37;color:#fff}
+.mensagem[data-tipo=atencao]{background:#ffd33d;color:#1c1c1c}
+.mensagem[data-tipo=erro]{background:#c81e1e;color:#fff}
+.mensagem[data-tipo=andamento]{background:var(--destaque)}
+.mensagem button{flex:none;min-width:40px;min-height:40px;margin:-6px -8px -6px auto;padding:0;border:0;background:none;color:inherit;font-size:1.6rem;font-weight:400;line-height:1}
+.mensagem button:focus-visible{outline-color:currentColor}
+#aviso{position:sticky;top:8px;z-index:1;margin-top:14px}
+#aviso:empty,.erro-geral:empty,#acesso-erro:empty,#sem-permissao:empty{display:none}
+@keyframes chegar{from{opacity:0;transform:translateY(-8px)}}
+@media(prefers-reduced-motion:reduce){.mensagem{animation:none}}
 .linha{display:flex;align-items:center;gap:10px}
 .linha select{width:auto}
 #fila h2{margin-top:18px}
@@ -96,7 +107,6 @@ dialog form{display:grid;gap:16px}
 .tarefas li{display:grid;grid-template-columns:minmax(0,1fr) 11em auto;align-items:center;gap:8px 24px;padding:12px;overflow-wrap:anywhere}
 .detalhe{color:var(--cinza);font-size:.9rem}
 .atraso{color:var(--vermelho);font-weight:700}
-.alerta{padding:10px 14px;border-radius:6px;background:var(--fundo);font-weight:600}
 fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
 legend{margin-bottom:6px;padding:0;font-size:.875rem;font-weight:600}
 .quadro{gap:16px;padding:16px;border-radius:8px;background:var(--fundo)}

@@ -1,7 +1,7 @@
 import { acceptInvite, getUser, handleAuthCallback, login, logout, oauthLogin, requestPasswordRecovery, updateUser } from '@netlify/identity'
 import { montarAjuda } from './ajuda.js'
 import { montarCadastros, mostrarCadastros } from './cadastros.js'
-import { $, carregar, dados, el, esvaziar, quandoPerderSessao } from './comum.js'
+import { $, carregar, dados, el, esvaziar, mensagem, quandoPerderSessao } from './comum.js'
 import { ENTIDADES } from './entidades.js'
 import { montarEntradas, mostrarEntradas } from './entradas.js'
 import { mostrarFila } from './fila.js'
@@ -30,10 +30,7 @@ function mostrar(tela) {
 
 for (const [nome, titulo] of TELAS) {
   if (nome !== 'fila') $('registrar').before(el('button', titulo, { id: `ir-${nome}`, type: 'button' }))
-  $(`ir-${nome}`).addEventListener('click', () => {
-    $('aviso').textContent = ''
-    mostrar(nome)
-  })
+  $(`ir-${nome}`).addEventListener('click', () => mostrar(nome))
 }
 
 montarAjuda()
@@ -63,7 +60,7 @@ async function entrar(usuario) {
 
 // ---- Acesso ----
 
-function telaAcesso(erro = '') {
+function telaAcesso(erro = '', tipo = 'erro') {
   const novaSenha = Boolean(convite || recuperando)
   $('acesso-titulo').textContent = convite ? 'Aceitar o convite' : recuperando ? 'Criar nova senha' : 'Entrar no CRM'
   $('acesso-texto').textContent = convite
@@ -74,10 +71,10 @@ function telaAcesso(erro = '') {
   f.email.disabled = novaSenha
   f.senha.autocomplete = novaSenha ? 'new-password' : 'current-password'
   $('acesso-enviar').textContent = novaSenha ? 'Salvar senha e entrar' : 'Entrar'
-  $('acesso-erro').textContent = erro
+  mensagem($('acesso-erro'), erro, tipo)
   mostrar('acesso')
 }
-quandoPerderSessao(telaAcesso)
+quandoPerderSessao((texto) => telaAcesso(texto, 'atencao'))
 
 function motivo(erro) {
   if (erro.status === 400 || erro.status === 401) return convite ? 'Este convite expirou ou já foi usado. Peça outro.' : 'E-mail ou senha não conferem.'
@@ -88,7 +85,7 @@ $('google').addEventListener('click', () => {
   try {
     oauthLogin('google')
   } catch (erro) {
-    $('acesso-erro').textContent = motivo(erro)
+    mensagem($('acesso-erro'), motivo(erro))
   }
 })
 
@@ -96,7 +93,7 @@ $('form-acesso').addEventListener('submit', async (ev) => {
   ev.preventDefault()
   const { email, senha } = ev.target.elements
   $('acesso-enviar').disabled = true
-  $('acesso-erro').textContent = ''
+  mensagem($('acesso-erro'))
   try {
     let usuario
     if (convite) usuario = await acceptInvite(convite, senha.value)
@@ -107,7 +104,7 @@ $('form-acesso').addEventListener('submit', async (ev) => {
     ev.target.reset()
     await entrar(usuario)
   } catch (erro) {
-    $('acesso-erro').textContent = motivo(erro)
+    mensagem($('acesso-erro'), motivo(erro))
   } finally {
     $('acesso-enviar').disabled = false
   }
@@ -116,14 +113,14 @@ $('form-acesso').addEventListener('submit', async (ev) => {
 $('esqueci').addEventListener('click', async () => {
   const { email } = $('form-acesso').elements
   if (!email.value.trim() || !email.checkValidity()) {
-    $('acesso-erro').textContent = 'Escreva o seu e-mail acima e clique de novo.'
+    mensagem($('acesso-erro'), 'Escreva o seu e-mail acima e clique de novo.', 'atencao')
     email.focus()
     return
   }
   $('esqueci').disabled = true
   await requestPasswordRecovery(email.value.trim()).catch(() => {})
   $('esqueci').disabled = false
-  $('acesso-erro').textContent = 'Se este e-mail tiver acesso, chegará uma mensagem com o link para criar a senha.'
+  mensagem($('acesso-erro'), 'Se este e-mail tiver acesso, chegará uma mensagem com o link para criar a senha.', 'certo')
 })
 
 $('sair').addEventListener('click', async () => {

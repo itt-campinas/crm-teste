@@ -1,4 +1,4 @@
-import { $, api, dados, dataBR, el, gravar, mostrarErros, opcoes } from './comum.js'
+import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
 import { CANAIS, validarMudanca, validarRegistro } from './dominio.js'
 
 // ---- Registro rápido ----
@@ -17,9 +17,8 @@ function mostrarTarefas(marcada) {
     l.append(c, el('span', `${t.descricao} (até ${dataBR(t.prazo)})`))
     return l
   }))
-  $('sem-permissao').hidden = !pessoa || pessoa.pode_contatar === true
-  $('sem-permissao').textContent = pessoa?.pode_contatar === false
-    ? 'Esta pessoa não autorizou receber contato do ITT.' : 'Ainda não se sabe se esta pessoa autorizou contato. Pergunte e anote na ficha.'
+  mensagem($('sem-permissao'), !pessoa || pessoa.pode_contatar === true ? '' : pessoa.pode_contatar === false
+    ? 'Esta pessoa não autorizou receber contato do ITT.' : 'Ainda não se sabe se esta pessoa autorizou contato. Pergunte e anote na ficha.', 'atencao')
 }
 
 function mostrarProxima() {
@@ -31,7 +30,7 @@ function mostrarProxima() {
 export function abrirRegistro({ pessoa, tarefa } = {}) {
   form.reset()
   mostrarErros(form)
-  form.querySelector('.erro-geral').textContent = ''
+  mensagem(form.querySelector('.erro-geral'))
   envio = crypto.randomUUID()
   campos.pessoa_id.replaceChildren(el('option', 'Escolha', { value: '' }), ...dados.pessoas.map((p) => el('option', p.nome, { value: p.id })))
   campos.pessoa_id.value = pessoa ?? ''
@@ -72,7 +71,7 @@ form.addEventListener('submit', async (ev) => {
     const feito = ['Conversa registrada.']
     if (concluir.length) feito.push(concluir.length === 1 ? '1 tarefa concluída.' : `${concluir.length} tarefas concluídas.`)
     if (pendencia === 'sim') feito.push(`Próximo passo até ${dataBR(proxima.prazo)}.`)
-    $('aviso').textContent = feito.join(' ')
+    avisar(feito.join(' '))
   }
 })
 $('registro-cancelar').addEventListener('click', () => $('registro').close())
@@ -86,7 +85,7 @@ export function abrirMudanca(t) {
   tarefaAberta = t
   formMudar.reset()
   mostrarErros(formMudar)
-  formMudar.querySelector('.erro-geral').textContent = ''
+  mensagem(formMudar.querySelector('.erro-geral'))
   $('mudar-tarefa').textContent = `${t.nome}: ${t.descricao}`
   $('mudar-original').textContent = t.prazo === t.prazo_original ? '' : `O prazo original era ${dataBR(t.prazo_original)}.`
   formMudar.elements.responsavel.replaceChildren(...opcoes(dados.equipe))
@@ -102,7 +101,7 @@ formMudar.addEventListener('submit', async (ev) => {
   mostrarErros(formMudar, erros ?? {})
   if (erros) return
   if (await gravar(formMudar, $('mudar-salvar'), () => api(`tarefas/${tarefaAberta.id}`, { metodo: 'PUT', corpo }))) {
-    $('aviso').textContent = corpo.situacao === 'Cancelada' ? 'Tarefa cancelada.' : 'Tarefa alterada.'
+    avisar(corpo.situacao === 'Cancelada' ? 'Tarefa cancelada.' : 'Tarefa alterada.')
   }
 })
 $('mudar-cancelar').addEventListener('click', () => $('mudar').close())

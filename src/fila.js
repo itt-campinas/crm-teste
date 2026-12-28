@@ -1,4 +1,4 @@
-import { $, api, dados, dataBR, el } from './comum.js'
+import { $, api, avisar, dados, dataBR, el } from './comum.js'
 import { abrirFicha } from './cadastros.js'
 import { paginador } from './paginas.js'
 import { abrirMudanca, abrirRegistro } from './registro.js'
@@ -66,12 +66,12 @@ $('de-quem').addEventListener('change', () => {
 
 $('avisar').addEventListener('click', async ({ target }) => {
   target.disabled = true
-  $('aviso').textContent = 'Enviando…'
+  avisar('Enviando…', 'andamento')
   try {
     const { para } = await api('avisos', { metodo: 'POST', corpo: {} })
-    $('aviso').textContent = `Aviso enviado para ${para}.`
+    avisar(`Aviso enviado para ${para}.`)
   } catch (erro) {
-    $('aviso').textContent = erro.message
+    avisar(erro.message, erro.status < 500 ? 'atencao' : 'erro')
   } finally {
     target.disabled = false
   }
