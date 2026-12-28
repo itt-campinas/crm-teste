@@ -14,6 +14,7 @@ const ROTAS = {
   'POST registros': (c) => tarefas.registrar(c.pool, c.usuario, c.entrada),
   'POST entradas': (c) => criarEntrada(c.pool, c.usuario, c.entrada),
   'PUT tarefas/id': (c) => tarefas.mudar(c.pool, c.usuario, c.id, c.entrada),
+  'POST pegar/id': (c) => tarefas.pegar(c.pool, c.usuario, c.id),
   'GET usuarios': (c) => listarUsuarios(c.pool, c.perfil),
   'POST usuarios': (c) => salvarUsuario(c.pool, c.usuario, c.perfil, c.entrada, true, c.criarAcesso),
   'PUT usuarios': (c) => salvarUsuario(c.pool, c.usuario, c.perfil, c.entrada, false),

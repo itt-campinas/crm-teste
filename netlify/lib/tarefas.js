@@ -1,14 +1,14 @@
 import { hojeAqui, validarMudanca, validarRegistro } from '../../src/dominio.js'
 import { anotar, conflito, Desistir, diferencas, invalido, json, transacao } from './comum.js'
 
-const COLUNAS = 'id, pessoa_id, entrada_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
+const COLUNAS = 'id, pessoa_id, entrada_id, doacao_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
 
 export async function fila(pool, usuario, perfil) {
   const [tarefas, equipe] = await Promise.all([
     pool.query(
       `SELECT t.id, t.pessoa_id, p.nome, t.fila, t.descricao, t.responsavel, u.nome AS responsavel_nome,
               t.prazo::text, t.prazo_original::text, t.situacao, t.motivo, t.versao
-         FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id JOIN usuarios u ON u.email = t.responsavel
+         FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id LEFT JOIN usuarios u ON u.email = t.responsavel
         WHERE t.situacao IN ('Aberta', 'Aguardando') ORDER BY t.prazo, t.id`),
     pool.query('SELECT email, nome FROM usuarios WHERE ativo ORDER BY lower(nome)'),
   ])
@@ -25,6 +25,28 @@ async function travar(con, id, versao, pessoa) {
   if (!t || (pessoa && t.pessoa_id !== pessoa)) throw new Desistir(json({ erro: 'Esta tarefa não existe mais.' }, 404))
   if (t.versao !== versao || !['Aberta', 'Aguardando'].includes(t.situacao)) throw new Desistir(conflito('esta tarefa'))
   return t
+}
+
+// Concluir a tarefa de agradecer já marca a doação, para ninguém anotar duas vezes.
+async function marcarAgradecida(con, usuario, id) {
+  const { rows: [antes] } = await con.query('SELECT agradecida, agradecida_por FROM doacoes WHERE id = $1 FOR UPDATE', [id])
+  if (antes.agradecida) return
+  const { rows: [depois] } = await con.query(
+    `UPDATE doacoes SET agradecida = true, agradecida_por = (SELECT nome FROM usuarios WHERE email = $2), versao = versao + 1, alterado_em = now()
+      WHERE id = $1 RETURNING agradecida, agradecida_por`, [id, usuario])
+  await anotar(con, { entidade: 'doacoes', registro: id, acao: 'alterou', usuario, mudancas: diferencas(['agradecida', 'agradecida_por'], antes, depois) })
+}
+
+// "Pegar para mim": só vale para tarefa sem dono. Se dois clicarem juntos, fica com o primeiro.
+export async function pegar(pool, usuario, id) {
+  return transacao(pool, async (con) => {
+    const { rows: [t] } = await con.query(
+      `UPDATE tarefas SET responsavel = $2, versao = versao + 1, alterado_em = now()
+        WHERE id = $1 AND responsavel IS NULL AND situacao IN ('Aberta', 'Aguardando') RETURNING pessoa_id, descricao`, [id, usuario])
+    if (!t) throw new Desistir(json({ erro: 'Esta tarefa já tem dono ou já foi encerrada. Atualize a página.' }, 409))
+    await anotar(con, { registro: t.pessoa_id, tarefa: id, assunto: t.descricao, acao: 'alterou', usuario, mudancas: { responsavel: { de: null, para: usuario } } })
+    return json({ tarefa: id })
+  })
 }
 
 // Conversa, conclusão das tarefas e próximo passo: ou grava tudo, ou não grava nada.
@@ -44,9 +66,10 @@ export async function registrar(pool, usuario, entrada) {
     for (const { id, versao } of dados.concluir.toSorted((a, b) => a.id - b.id)) {
       const t = await travar(con, id, versao, dados.pessoa_id)
       await con.query(
-        `UPDATE tarefas SET situacao = 'Concluída', conclusao_id = $2, versao = versao + 1, alterado_em = now() WHERE id = $1`,
-        [id, conversa.id])
+        `UPDATE tarefas SET situacao = 'Concluída', conclusao_id = $2, responsavel = coalesce(responsavel, $3), versao = versao + 1, alterado_em = now() WHERE id = $1`,
+        [id, conversa.id, usuario])
       if (t.entrada_id) await con.query('UPDATE interacoes SET entrada_id = $2 WHERE id = $1 AND entrada_id IS NULL', [conversa.id, t.entrada_id])
+      if (t.doacao_id) await marcarAgradecida(con, usuario, t.doacao_id)
       await anotar(con, { registro: t.pessoa_id, tarefa: id, assunto: t.descricao, acao: 'concluiu', usuario })
     }
     if (dados.proxima) {
@@ -67,7 +90,7 @@ export async function mudar(pool, usuario, id, entrada) {
     const atual = await travar(con, id, entrada?.versao)
     const { dados, erros } = validarMudanca(entrada, hojeAqui(), atual)
     if (erros) throw new Desistir(invalido(erros))
-    if (dados.responsavel !== atual.responsavel) await exigirResponsavel(con, dados.responsavel)
+    if (dados.responsavel && dados.responsavel !== atual.responsavel) await exigirResponsavel(con, dados.responsavel)
     const mudancas = diferencas(['situacao', 'prazo', 'responsavel'], atual, dados)
     if (!Object.keys(mudancas).length) throw new Desistir(json({ erro: 'Nada mudou: altere o prazo, o responsável ou a situação.' }, 422))
     await con.query(
