@@ -57,7 +57,8 @@ export function montarLista({ nome, titulo, um, varios, botaoNovo, aoCriar, colu
       tr.append(...colunas.map((c, i) => {
         const td = el('td', i ? c.valor(r) : undefined)
         td.dataset.rotulo = c.rotulo
-        if (/^(\d\d\/\d\d\/\d{4}|R\$.*)$/.test(c.valor(r))) td.className = 'inteiro'
+        // Data, valor ou palavra curta não quebra no meio.
+        if (/^(\S{1,14}|R\$.*)$/.test(c.valor(r))) td.className = 'inteiro'
         if (!i) {
           const b = el('button', c.valor(r), { type: 'button', className: 'ligacao' })
           b.addEventListener('click', () => abrir(r))

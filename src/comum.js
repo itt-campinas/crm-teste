@@ -21,12 +21,18 @@ let aoPerderSessao = () => {}
 export const quandoPerderSessao = (f) => { aoPerderSessao = f }
 
 export async function api(caminho, { metodo = 'GET', corpo, arquivo = false } = {}) {
+  const pedir = () => fetch(`/api/${caminho}`, {
+    method: metodo,
+    headers: corpo ? { 'Content-Type': 'application/json' } : {},
+    body: corpo && JSON.stringify(corpo),
+  })
   let r
   try {
-    r = await fetch(`/api/${caminho}`, {
-      method: metodo,
-      headers: corpo ? { 'Content-Type': 'application/json' } : {},
-      body: corpo && JSON.stringify(corpo),
+    // Falha passageira de conexão: a leitura tenta de novo sozinha, uma vez. A gravação, não.
+    r = await pedir().catch(async (erro) => {
+      if (metodo !== 'GET') throw erro
+      await new Promise((ok) => { setTimeout(ok, 1500) })
+      return pedir()
     })
   } catch {
     throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')
