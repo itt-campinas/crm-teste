@@ -1,5 +1,6 @@
 import { $, api, dados, dataBR, el, gravar, mostrarErros, opcoes } from './comum.js'
 import { PAPEIS, SITUACOES, validar } from './dominio.js'
+import { paginador } from './paginas.js'
 import { abrirRegistro } from './registro.js'
 
 const ROTULOS = {
@@ -14,6 +15,8 @@ let aberta = null
 
 const simples = (t) => (t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
+const paginas = paginador('pessoas', $('pessoas-acima'), $('pessoas-abaixo'), mostrarPessoas)
+
 export function mostrarPessoas() {
   const { pessoas } = dados
   const termos = simples($('busca').value).split(/\s+/).filter(Boolean)
@@ -23,10 +26,9 @@ export function mostrarPessoas() {
       && (!$('f-papel').value || p.papel === $('f-papel').value)
       && (!$('f-situacao').value || p.situacao === $('f-situacao').value)
   })
-  $('contagem').textContent = visiveis.length === pessoas.length
-    ? `${pessoas.length} ${pessoas.length === 1 ? 'pessoa' : 'pessoas'}`
-    : `${visiveis.length} de ${pessoas.length} pessoas`
-  const linhas = visiveis.map((p) => {
+  const resumo = `${visiveis.length} ${visiveis.length === 1 ? 'pessoa' : 'pessoas'}`
+    + (visiveis.length === pessoas.length ? '' : ` (${pessoas.length} no cadastro)`)
+  const linhas = paginas.aplicar(visiveis, resumo).map((p) => {
     const tr = el('tr')
     const nome = el('td')
     const abrir = el('button', p.nome, { type: 'button', className: 'ligacao' })
@@ -43,7 +45,12 @@ export function mostrarPessoas() {
   }
   $('linhas').replaceChildren(...linhas)
 }
-for (const id of ['busca', 'f-papel', 'f-situacao']) $(id).addEventListener('input', mostrarPessoas)
+for (const id of ['busca', 'f-papel', 'f-situacao']) {
+  $(id).addEventListener('input', () => {
+    paginas.recomecar()
+    mostrarPessoas()
+  })
+}
 
 // ---- Ficha ----
 

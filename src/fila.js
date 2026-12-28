@@ -1,5 +1,6 @@
 import { $, api, dados, dataBR, el } from './comum.js'
 import { abrirFicha } from './pessoas.js'
+import { paginador } from './paginas.js'
 import { abrirMudanca, abrirRegistro } from './registro.js'
 
 const dias = (de, ate) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5)
@@ -29,6 +30,8 @@ function item(t) {
   return li
 }
 
+const paginas = paginador('fila', $('fila-acima'), $('fila-abaixo'), mostrarFila)
+
 export function mostrarFila() {
   const todas = $('de-quem').value === 'todas'
   $('fila-titulo').textContent = todas ? 'Fila da equipe' : 'Minha fila'
@@ -38,12 +41,14 @@ export function mostrarFila() {
     ['Para hoje', (t) => t.prazo === dados.hoje],
     ['Próximas', (t) => t.prazo > dados.hoje],
   ]
+  // As tarefas já vêm ordenadas por prazo, então cada página segue a ordem dos grupos.
+  const daPagina = paginas.aplicar(visiveis, `${visiveis.length} ${visiveis.length === 1 ? 'tarefa' : 'tarefas'}`)
   const partes = grupos.flatMap(([titulo, filtro]) => {
-    const lista = visiveis.filter(filtro)
+    const lista = daPagina.filter(filtro)
     if (!lista.length) return []
     const ul = el('ul', undefined, { className: 'tarefas' })
     ul.append(...lista.map(item))
-    return [el('h2', `${titulo} (${lista.length})`), ul]
+    return [el('h2', `${titulo} (${visiveis.filter(filtro).length})`), ul]
   })
   if (!partes.length) {
     const outras = dados.tarefas.length
@@ -54,7 +59,10 @@ export function mostrarFila() {
   $('grupos').replaceChildren(...partes)
 }
 
-$('de-quem').addEventListener('change', mostrarFila)
+$('de-quem').addEventListener('change', () => {
+  paginas.recomecar()
+  mostrarFila()
+})
 
 $('avisar').addEventListener('click', async ({ target }) => {
   target.disabled = true
