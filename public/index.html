@@ -14,6 +14,12 @@
   <img src="img/itt-horizontal.svg" alt="Instituto Tadao Takahashi" width="170">
   <div id="sessao" hidden><span id="quem"></span><button id="sair" class="leve" type="button">Sair</button></div>
 </header>
+<nav id="barra" aria-label="Telas" hidden>
+  <button id="ir-fila" type="button">Minha fila</button>
+  <button id="ir-cadastro" type="button">Pessoas</button>
+  <button id="registrar" class="forte" type="button">Registrar conversa</button>
+</nav>
+<p id="aviso" role="status"></p>
 
 <p id="carregando" class="centro" role="status">Carregando…</p>
 
@@ -28,6 +34,13 @@
     <p class="erro" id="acesso-erro" role="alert"></p>
     <button id="acesso-enviar">Entrar</button>
   </form>
+</main>
+
+<main id="fila" hidden>
+  <div class="titulo"><h1 id="fila-titulo">Minha fila</h1>
+    <label class="linha">Mostrar <select id="de-quem"><option value="minhas">Só as minhas</option><option value="todas">Toda a equipe</option></select></label>
+  </div>
+  <div id="grupos"></div>
 </main>
 
 <main id="cadastro" hidden>
@@ -58,18 +71,66 @@
     </div>
     <label class="marca"><input name="pode_contatar" type="checkbox"> Autorizou receber contato do ITT</label>
     <label>Observações<textarea name="observacoes" rows="3" maxlength="2000"></textarea><span class="erro" data-erro="observacoes"></span></label>
-    <p class="erro" id="ficha-erro" role="alert"></p>
+    <p class="erro erro-geral" role="alert"></p>
     <div class="acoes" id="acoes">
       <button id="excluir" class="perigo" type="button">Excluir</button>
       <button id="cancelar" type="button">Cancelar</button>
       <button id="salvar" class="forte">Salvar</button>
     </div>
     <div class="confirma" id="confirma" hidden>
-      <p>Excluir esta ficha? Os dados saem do cadastro, e o histórico registra quem excluiu.</p>
+      <p>Excluir esta ficha? As conversas e as tarefas desta pessoa também saem, e o histórico registra quem excluiu.</p>
       <div class="acoes"><button id="nao-excluir" type="button">Manter</button><button id="sim-excluir" class="perigo" type="button">Excluir ficha</button></div>
     </div>
   </form>
-  <section id="historico" hidden><h3>Histórico</h3><ol id="eventos"></ol></section>
+  <section id="acompanhamento" hidden>
+    <div class="titulo"><h3>Conversas</h3><button id="ficha-registrar" type="button">Registrar conversa</button></div>
+    <ol id="conversas" class="eventos"></ol>
+    <h3>Tarefas abertas</h3><ol id="ficha-tarefas" class="eventos"></ol>
+    <h3>Histórico de mudanças</h3><ol id="eventos" class="eventos"></ol>
+  </section>
+</dialog>
+
+<dialog id="registro" aria-labelledby="registro-titulo">
+  <form id="form-registro" novalidate>
+    <h2 id="registro-titulo">Registrar conversa</h2>
+    <label>Com quem foi<select name="pessoa_id"></select><span class="erro" data-erro="pessoa_id"></span></label>
+    <p id="sem-permissao" class="alerta" hidden>Esta pessoa não autorizou receber contato do ITT.</p>
+    <div class="dupla">
+      <label>Por onde<select name="canal"></select><span class="erro" data-erro="canal"></span></label>
+      <label>Data<input name="data" type="date"><span class="erro" data-erro="data"></span></label>
+    </div>
+    <label>O que conversamos<textarea name="resumo" rows="3" maxlength="2000"></textarea><span class="erro" data-erro="resumo"></span></label>
+    <fieldset id="concluir"><legend>Esta conversa conclui</legend><div id="concluir-lista"></div></fieldset>
+    <fieldset><legend>Ficou algo pendente?</legend>
+      <label class="marca"><input name="pendencia" type="radio" value="nao"> Não, está resolvido</label>
+      <label class="marca"><input name="pendencia" type="radio" value="sim"> Sim, combinar o próximo passo</label>
+      <span class="erro" data-erro="pendencia"></span>
+    </fieldset>
+    <fieldset id="proxima" class="quadro"><legend class="oculto">Próximo passo</legend>
+      <label>O que ficou combinado<input name="descricao" maxlength="300"><span class="erro" data-erro="descricao"></span></label>
+      <div class="dupla">
+        <label>Quem fará<select name="responsavel"></select><span class="erro" data-erro="responsavel"></span></label>
+        <label>Até quando<input name="prazo" type="date"><span class="erro" data-erro="prazo"></span></label>
+      </div>
+    </fieldset>
+    <p class="erro erro-geral" role="alert"></p>
+    <div class="acoes"><button id="registro-cancelar" type="button">Cancelar</button><button id="registro-salvar" class="forte">Salvar registro</button></div>
+  </form>
+</dialog>
+
+<dialog id="mudar" aria-labelledby="mudar-titulo">
+  <form id="form-mudar" novalidate>
+    <h2 id="mudar-titulo">Adiar ou transferir</h2>
+    <div><p id="mudar-tarefa"></p><p id="mudar-original" class="detalhe"></p></div>
+    <div class="dupla">
+      <label>Prazo<input name="prazo" type="date"><span class="erro" data-erro="prazo"></span></label>
+      <label>Quem fará<select name="responsavel"></select><span class="erro" data-erro="responsavel"></span></label>
+    </div>
+    <label>Situação<select name="situacao"><option value="Aberta">Aberta</option><option value="Aguardando">Aguardando alguém ou uma decisão</option><option value="Cancelada">Cancelada, não será feita</option></select><span class="erro" data-erro="situacao"></span></label>
+    <label>Motivo<input name="motivo" maxlength="500"><span class="erro" data-erro="motivo"></span></label>
+    <p class="erro erro-geral" role="alert"></p>
+    <div class="acoes"><button id="mudar-cancelar" type="button">Voltar</button><button id="mudar-salvar" class="forte">Salvar mudança</button></div>
+  </form>
 </dialog>
 </body>
 </html>

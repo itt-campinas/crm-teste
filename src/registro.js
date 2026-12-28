@@ -1,0 +1,105 @@
+import { $, api, dados, dataBR, el, gravar, mostrarErros, opcoes } from './comum.js'
+import { CANAIS, validarMudanca, validarRegistro } from './dominio.js'
+
+// ---- Registro rápido ----
+
+const form = $('form-registro')
+const campos = form.elements
+let envio = null
+
+function mostrarTarefas(marcada) {
+  const pessoa = dados.pessoas.find((p) => p.id === Number(campos.pessoa_id.value))
+  const abertas = dados.tarefas.filter((t) => t.pessoa_id === pessoa?.id)
+  $('concluir').hidden = !abertas.length
+  $('concluir-lista').replaceChildren(...abertas.map((t) => {
+    const l = el('label', undefined, { className: 'marca' })
+    const c = el('input', undefined, { type: 'checkbox', name: 'tarefa', value: t.id, checked: t.id === marcada })
+    l.append(c, el('span', `${t.descricao} (até ${dataBR(t.prazo)})`))
+    return l
+  }))
+  $('sem-permissao').hidden = !pessoa || pessoa.pode_contatar
+}
+
+function mostrarProxima() {
+  const sim = campos.pendencia.value === 'sim'
+  $('proxima').hidden = !sim
+  $('proxima').disabled = !sim
+}
+
+export function abrirRegistro({ pessoa, tarefa } = {}) {
+  form.reset()
+  mostrarErros(form)
+  form.querySelector('.erro-geral').textContent = ''
+  envio = crypto.randomUUID()
+  campos.pessoa_id.replaceChildren(el('option', 'Escolha', { value: '' }), ...dados.pessoas.map((p) => el('option', p.nome, { value: p.id })))
+  campos.pessoa_id.value = pessoa ?? ''
+  campos.canal.replaceChildren(el('option', 'Escolha', { value: '' }), ...opcoes(CANAIS))
+  campos.data.value = campos.data.max = campos.prazo.min = dados.hoje
+  campos.responsavel.replaceChildren(...opcoes(dados.equipe))
+  campos.responsavel.value = dados.eu
+  mostrarTarefas(tarefa)
+  mostrarProxima()
+  $('registro').showModal()
+  ;(pessoa ? campos.canal : campos.pessoa_id).focus()
+}
+
+campos.pessoa_id.addEventListener('change', () => mostrarTarefas())
+form.addEventListener('change', (ev) => { if (ev.target.name === 'pendencia') mostrarProxima() })
+
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault()
+  const corpo = {
+    envio,
+    pessoa_id: Number(campos.pessoa_id.value),
+    canal: campos.canal.value,
+    data: campos.data.value,
+    resumo: campos.resumo.value,
+    concluir: [...form.querySelectorAll('[name=tarefa]:checked')].map((c) => {
+      const t = dados.tarefas.find((x) => x.id === Number(c.value))
+      return { id: t.id, versao: t.versao }
+    }),
+    pendencia: campos.pendencia.value,
+    proxima: { descricao: campos.descricao.value, responsavel: campos.responsavel.value, prazo: campos.prazo.value },
+  }
+  const { erros } = validarRegistro(corpo, dados.hoje)
+  mostrarErros(form, erros ?? {})
+  if (erros) return
+  const { concluir, proxima, pendencia } = corpo
+  if (await gravar(form, $('registro-salvar'), () => api('registros', { metodo: 'POST', corpo }))) {
+    const feito = ['Conversa registrada.']
+    if (concluir.length) feito.push(concluir.length === 1 ? '1 tarefa concluída.' : `${concluir.length} tarefas concluídas.`)
+    if (pendencia === 'sim') feito.push(`Próximo passo até ${dataBR(proxima.prazo)}.`)
+    $('aviso').textContent = feito.join(' ')
+  }
+})
+$('registro-cancelar').addEventListener('click', () => $('registro').close())
+
+// ---- Adiar, transferir ou cancelar ----
+
+const formMudar = $('form-mudar')
+let tarefaAberta = null
+
+export function abrirMudanca(t) {
+  tarefaAberta = t
+  formMudar.reset()
+  mostrarErros(formMudar)
+  formMudar.querySelector('.erro-geral').textContent = ''
+  $('mudar-tarefa').textContent = `${t.nome}: ${t.descricao}`
+  $('mudar-original').textContent = t.prazo === t.prazo_original ? '' : `O prazo original era ${dataBR(t.prazo_original)}.`
+  formMudar.elements.responsavel.replaceChildren(...opcoes(dados.equipe))
+  for (const c of ['situacao', 'prazo', 'responsavel']) formMudar.elements[c].value = t[c]
+  $('mudar').showModal()
+}
+
+formMudar.addEventListener('submit', async (ev) => {
+  ev.preventDefault()
+  const corpo = { versao: tarefaAberta.versao }
+  for (const c of ['situacao', 'prazo', 'responsavel', 'motivo']) corpo[c] = formMudar.elements[c].value
+  const { erros } = validarMudanca(corpo, dados.hoje, tarefaAberta)
+  mostrarErros(formMudar, erros ?? {})
+  if (erros) return
+  if (await gravar(formMudar, $('mudar-salvar'), () => api(`tarefas/${tarefaAberta.id}`, { metodo: 'PUT', corpo }))) {
+    $('aviso').textContent = corpo.situacao === 'Cancelada' ? 'Tarefa cancelada.' : 'Tarefa alterada.'
+  }
+})
+$('mudar-cancelar').addEventListener('click', () => $('mudar').close())
