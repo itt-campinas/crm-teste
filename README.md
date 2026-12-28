@@ -22,6 +22,8 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 - Uma tarefa pode ficar sem dono. Todos a veem, qualquer um pode pegá-la, e o que passa a noite assim vai no aviso da manhã dos administradores.
 - Doação nova cria a tarefa de agradecer (`netlify/lib/automaticas.js`). Concluir a tarefa marca a doação, e marcar a doação encerra a tarefa. Doação com mais de 30 dias não gera tarefa.
 - Doação mensal combinada (dia e início, na ficha da pessoa) que não aparece em 5 dias cria uma tarefa por vencimento. Registrar a doação encerra a tarefa.
+- Nenhuma tarefa aberta fica com quem saiu: desativar o usuário deixa as tarefas dele sem dono. Corrigir o doador move a tarefa de agradecer; desmarcar “agradecida” a reabre.
+- Antes dos avisos das 8h, a `ronda` procura o que ficou solto: tarefas de inativos, doações mensais sem registro e doações recentes sem agradecimento.
 - As tarefas automáticas vão para o responsável pelo relacionamento; sem ele, ficam sem dono.
 - Toda entrada nova tem um assunto (`ASSUNTOS`, em `src/dominio.js`) e já cria a tarefa de respondê-la. A situação da entrada vem dessa tarefa.
 - A data do último contato vem das conversas; ninguém a digita.
@@ -78,3 +80,5 @@ Inclua-o em `src/entidades.js` e numa nova migração. A tela, a validação, a 
 Cada envio ao ramo `main` publica uma nova versão. Mudanças no banco entram como um novo arquivo numerado em `migrations/`; os já publicados não devem ser editados.
 
 Testes: `DATABASE_URL=postgres://… npm test`, com um banco vazio (as tabelas são recriadas).
+
+`testes/jornadas.test.js` segue cada tipo de chegada até a resolução em uma, duas ou três interações e compara o CRM, a cada passo, com um modelo escrito à parte. O `npm test` percorre uma amostra; `JORNADAS=todas npm test` percorre todas as combinações, o que leva alguns minutos. Regra nova que mude o caminho de uma tarefa entra primeiro no modelo.

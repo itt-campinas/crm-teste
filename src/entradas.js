@@ -16,13 +16,14 @@ export function montarEntradas() {
     aoCriar: abrirEntrada,
     abrir: (r) => abrirFicha('pessoas', pessoaDe(r)),
     colunas: [
-      { rotulo: 'Quem', valor: (r) => pessoaDe(r)?.nome ?? '–' },
+      { rotulo: 'De', valor: (r) => pessoaDe(r)?.nome ?? '–' },
       { rotulo: 'Chegou em', valor: (r) => dataBR(r.recebida_em) },
       { rotulo: 'Assunto', valor: (r) => r.assunto },
       { rotulo: 'Por onde', valor: (r) => r.canal },
-      { rotulo: 'O que disse', valor: (r) => r.conteudo },
+      { rotulo: 'Mensagem', valor: (r) => r.conteudo },
       { rotulo: 'Situação', valor: (r) => r.situacao },
-      { rotulo: 'Quem responde', valor: (r) => `${r.responsavel ?? 'Sem dono'}, até ${dataBR(r.prazo)}` },
+      { rotulo: 'Responsável', valor: (r) => r.responsavel ?? 'Ninguém ainda' },
+      { rotulo: 'Prazo', valor: (r) => dataBR(r.prazo) },
     ],
     filtros: [
       { rotulo: 'Situação', opcoes: SITUACOES.map((s) => [s, s]), aceita: (r, v) => r.situacao === v },

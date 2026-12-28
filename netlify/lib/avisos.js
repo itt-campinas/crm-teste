@@ -28,7 +28,7 @@ export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), 
     text: [
       `Você tem ${total}.`,
       ...grupos.map(([titulo, lista]) =>
-        [titulo, ...lista.map((t) => `- ${t.nome}: ${t.descricao} (até ${dataBR(t.prazo)})`)].join('\n')),
+        [titulo, ...lista.map((t) => `Pessoa: ${t.nome}\nTarefa: ${t.descricao}\nPrazo: ${dataBR(t.prazo)}`)].join('\n\n')),
       `Para registrar a conversa ou adiar, abra a sua fila:\n${endereco}`,
       ...(ficticios ? ['Ambiente de teste, com pessoas fictícias.'] : []),
     ].join('\n\n'),

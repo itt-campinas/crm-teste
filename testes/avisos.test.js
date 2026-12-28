@@ -12,8 +12,8 @@ const banco = (rows) => ({ pedidos: [], async query(sql, valores) { this.pedidos
 test('aviso: separa vencidas, de hoje e próximas', () => {
   const { subject, text } = montar(linhas, '2026-12-28', 'https://crm.example.com')
   assert.equal(subject, 'CRM do ITT: 2 tarefas abertas')
-  assert.match(text, /VENCIDAS\n- Ana Exemplo: Ligar de novo \(até 24\/12\/2026\)/)
-  assert.match(text, /PARA HOJE\n- Bruno Exemplo/)
+  assert.match(text, /VENCIDAS\n\nPessoa: Ana Exemplo\nTarefa: Ligar de novo\nPrazo: 24\/12\/2026\n/)
+  assert.match(text, /PARA HOJE\n\nPessoa: Bruno Exemplo/)
   assert.doesNotMatch(text, /PRÓXIMAS/)
   assert.match(text, /https:\/\/crm\.example\.com/)
 })

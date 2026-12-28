@@ -1,5 +1,6 @@
 import { validarUsuario } from '../../src/dominio.js'
 import { proibido } from './acesso.js'
+import { soltarInativos } from './automaticas.js'
 import { anotar, Desistir, diferencas, invalido, json, transacao } from './comum.js'
 
 const COLUNAS = 'email, nome, perfil, ativo'
@@ -32,12 +33,14 @@ export async function salvarUsuario(pool, usuario, perfil, entrada, novo, criarA
     const campos = ['nome', 'perfil', 'ativo']
     const mudancas = diferencas(campos, atual, { ...dados, ativo: novo || dados.ativo })
     if (Object.keys(mudancas).length) await anotar(con, { entidade: 'usuarios', assunto: dados.email, acao: novo ? 'criou' : 'alterou', usuario, mudancas })
+    // Quem sai devolve as tarefas abertas, para nenhuma ficar esquecida com ele.
+    const soltas = dados.ativo ? 0 : await soltarInativos(con, usuario)
     if (novo) {
       await criarAcesso(dados.email).catch((erro) => {
         console.error('Falha ao abrir a conta de login:', erro.message)
         throw new Desistir(json({ erro: 'A Netlify não abriu a conta de login, e nada foi gravado. Tente de novo em instantes.' }, 502))
       })
     }
-    return json({ usuario: dados.email }, novo ? 201 : 200)
+    return json({ usuario: dados.email, soltas }, novo ? 201 : 200)
   })
 }

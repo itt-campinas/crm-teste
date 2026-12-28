@@ -1,5 +1,6 @@
 import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
 import { CANAIS, validarMudanca, validarRegistro } from './dominio.js'
+import { camposDaTarefa, encurtar, tituloDe } from './tarefa.js'
 
 // ---- Registro rápido ----
 
@@ -14,7 +15,7 @@ function mostrarTarefas(marcada) {
   $('concluir-lista').replaceChildren(...abertas.map((t) => {
     const l = el('label', undefined, { className: 'marca' })
     const c = el('input', undefined, { type: 'checkbox', name: 'tarefa', value: t.id, checked: t.id === marcada })
-    l.append(c, el('span', `${t.descricao} (até ${dataBR(t.prazo)})`))
+    l.append(c, el('span', `${tituloDe(t)}, até ${dataBR(t.prazo)}. ${t.entrada ? 'Mensagem' : 'O que fazer'}: ${encurtar(t.entrada?.conteudo ?? t.descricao, 120)}`))
     return l
   }))
   mensagem($('sem-permissao'), !pessoa || pessoa.pode_contatar === true ? '' : pessoa.pode_contatar === false
@@ -87,7 +88,7 @@ export function abrirMudanca(t) {
   mostrarErros(formMudar)
   mensagem(formMudar.querySelector('.erro-geral'))
   $('mudar-titulo').textContent = t.responsavel ? 'Adiar ou transferir' : 'Atribuir a alguém'
-  $('mudar-tarefa').textContent = `${t.nome}: ${t.descricao}`
+  $('mudar-tarefa').replaceChildren(el('h3', tituloDe(t)), ...camposDaTarefa(t, t.nome))
   $('mudar-original').textContent = t.prazo === t.prazo_original ? '' : `O prazo original era ${dataBR(t.prazo_original)}.`
   formMudar.elements.motivo.placeholder = t.responsavel ? '' : 'Só para cancelar ou pôr em espera'
   formMudar.elements.responsavel.replaceChildren(...(t.responsavel ? [] : [el('option', 'Escolha', { value: '' })]), ...opcoes(dados.equipe))

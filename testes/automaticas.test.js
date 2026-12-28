@@ -74,7 +74,7 @@ test('sem dono: depois de uma noite, o administrador é avisado, uma vez', async
   await avisarEquipe(pool, '', enviar, amanha)
   await avisarEquipe(pool, '', enviar, amanha)
   assert.deepEqual(enviados.map((m) => [m.to, m.subject]), [[ADM, 'CRM do ITT: 1 sem dono']])
-  assert.match(enviados[0].text, /SEM DONO[^\n]*\n- Ana Exemplo: Responder/)
+  assert.match(enviados[0].text, /SEM DONO[^\n]*\n\nPessoa: Ana Exemplo\nTarefa: Responder/)
 })
 
 test('agradecer: a doação cria a tarefa, e a conversa marca a doação', async () => {

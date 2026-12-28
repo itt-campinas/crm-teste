@@ -7,8 +7,9 @@ export async function fila(pool, usuario, perfil) {
   const [tarefas, equipe, ficticios] = await Promise.all([
     pool.query(
       `SELECT t.id, t.pessoa_id, p.nome, t.fila, t.descricao, t.responsavel, u.nome AS responsavel_nome,
-              t.prazo::text, t.prazo_original::text, t.situacao, t.motivo, t.versao
-         FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id LEFT JOIN usuarios u ON u.email = t.responsavel
+              t.prazo::text, t.prazo_original::text, t.situacao, t.motivo, t.versao,
+              CASE WHEN e.id IS NOT NULL THEN json_build_object('canal', e.canal, 'assunto', e.assunto, 'conteudo', e.conteudo, 'recebida_em', e.recebida_em) END AS entrada
+         FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id LEFT JOIN usuarios u ON u.email = t.responsavel LEFT JOIN entradas e ON e.id = t.entrada_id
         WHERE t.situacao IN ('Aberta', 'Aguardando') ORDER BY t.prazo, t.id`),
     pool.query('SELECT email, nome FROM usuarios WHERE ativo ORDER BY lower(nome)'),
     soExemplos(pool),

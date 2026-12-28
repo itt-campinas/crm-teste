@@ -57,8 +57,10 @@ form.addEventListener('submit', async (ev) => {
   const { erros } = validarUsuario(corpo, novo)
   mostrarErros(form, erros ?? {})
   if (erros) return
-  if (await gravar(form, $('usuario-salvar'), () => api('usuarios', { metodo: novo ? 'POST' : 'PUT', corpo }))) {
-    if (!novo) avisar('Usuário salvo.')
+  let soltas = 0
+  if (await gravar(form, $('usuario-salvar'), async () => { ({ soltas } = await api('usuarios', { metodo: novo ? 'POST' : 'PUT', corpo })) })) {
+    if (soltas) avisar(`Usuário salvo. ${soltas === 1 ? '1 tarefa dele ficou sem dono' : `${soltas} tarefas dele ficaram sem dono`}: atribua em Minha fila.`, 'atencao')
+    else if (!novo) avisar('Usuário salvo.')
     // Amarela, porque falta uma providência: avisar a pessoa.
     else avisar(`Usuário cadastrado. Avise a pessoa: ela entra com o Google, usando ${corpo.email.trim().toLowerCase()}, ou cria uma senha em “Esqueci a senha”.`, 'atencao')
   }
