@@ -40,9 +40,9 @@ Avise a pessoa: tudo o que foi feito no CRM depois da data da planilha se perde.
 node --version
 ```
 
-**3. Baixar o código.** Em https://github.com/itt-campinas/crm-teste, botão **Code > Download ZIP**, e extrair. Se o repositório estiver fechado, é preciso entrar no GitHub com uma conta que tenha acesso.
+**3. Baixar o código.** Em https://github.com/itt-campinas/crm-teste, botão **Code > Download ZIP**, e extrair. A pasta certa é a que contém `package.json` e a subpasta `ferramentas`; no Windows, ela costuma ficar dentro de outra com o mesmo nome. Se o repositório estiver fechado, é preciso entrar no GitHub com uma conta que tenha acesso.
 
-**4. Preparar.** Copiar a planilha para dentro da pasta extraída, com o nome `copia.xlsx`. Abrir o Terminal nessa pasta (no Windows, botão direito na pasta > Abrir no Terminal) e digitar:
+**4. Preparar.** Copiar a planilha para dentro da pasta extraída, com o nome `copia.xlsx`. No Windows, ligar antes Exibir > Mostrar > Extensões de nomes de arquivos, para ela não virar `copia.xlsx.xlsx`. Abrir o Terminal nessa pasta (no Windows, botão direito na pasta > Abrir no Terminal) e digitar:
 
 ```
 npm install
@@ -72,9 +72,11 @@ Antes dessa linha, uma tabela mostra quantos registros há no banco e quantos h�
 node ferramentas/restaurar.js copia.xlsx --substituir
 ```
 
-O fim esperado é `Restaurado e conferido campo por campo.`
+O programa pede o endereço outra vez: copiá-lo de novo da Netlify. O fim esperado é `Restaurado e conferido campo por campo.`
 
-**8. Conferir no CRM.** Entrar, abrir Pessoas, Doações e Minha fila, e comparar algumas fichas com a planilha. No histórico fica o registro "Dados restaurados da planilha".
+Se a conexão cair antes dessa linha, rodar de novo o ensaio (passo 6). Se os números do banco já forem iguais aos da planilha, com um registro a mais no histórico, a restauração foi feita. Se não forem, repetir o passo 7: com o CRM parado, repetir não causa dano.
+
+**8. Conferir no CRM.** Entrar, abrir Pessoas, Doações e Minha fila, e comparar algumas fichas com a planilha. No histórico fica o registro "Dados restaurados da planilha". Em Mais > Usuários, conferir quem está ativo: uma cópia antiga pode trazer de volta alguém que já saiu.
 
 **9. Limpar.** Apagar deste computador a planilha e a pasta do código, e esvaziar a lixeira. Copiar outro texto qualquer, para o endereço do banco sair da área de transferência. Avisar a equipe de que pode voltar a usar o CRM.
 
@@ -99,8 +101,9 @@ Esta parte ainda não foi ensaiada.
 1. Criar um projeto na Netlify ligado ao repositório `itt-campinas/crm-teste`. A primeira publicação cria o banco e as tabelas, com exemplos fictícios.
 2. Ativar o Identity, com cadastro só por convite.
 3. Criar as variáveis `EMAIL_USUARIO` e `EMAIL_SENHA` (senha de app do Gmail), usadas nos avisos.
-4. Seguir o passo a passo acima. Os exemplos são apagados.
-5. Convidar os usuários pelo painel da Netlify, em Identity. A lista e os perfis estão na aba `usuarios`, mas as senhas não: ficavam só no login da Netlify. O administrador aproveita para rever quem deve continuar. Quem não for convidado não entra.
+4. Seguir os passos 2 a 7. Os exemplos são apagados.
+5. Convidar primeiro o administrador, pelo painel da Netlify, em Identity, com o mesmo e-mail que está na aba `usuarios`. Só então ele consegue entrar e fazer a conferência do passo 8.
+6. Convidar os demais da mesma forma. A lista e os perfis estão na aba `usuarios`, mas as senhas não: ficavam só no login da Netlify. O administrador aproveita para rever quem deve continuar. Quem não for convidado não entra.
 
 O programa também funciona com outro banco Postgres vazio, e cria as tabelas (ensaiado na versão 16). Serve para consultar os dados mesmo sem o aplicativo.
 
