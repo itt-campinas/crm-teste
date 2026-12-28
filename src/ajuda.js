@@ -74,6 +74,15 @@ const AJUDA = {
       'Quando alguém sair, transfira as tarefas dessa pessoa e desmarque “Pode entrar no CRM”. Assim, o histórico fica preservado.',
     ],
   },
+  base: {
+    titulo: 'Dados e cópia',
+    soAdministrador: true,
+    icone: '<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/>',
+    textos: [
+      'Só o administrador vê esta aba. “Baixar cópia dos dados” gera uma planilha com tudo o que está no CRM, uma aba para cada cadastro, que abre no Excel ou no Google Planilhas. É uma segurança a mais, além das cópias diárias da Netlify. Como contém CPF, guarde-a na pasta restrita do Drive.',
+      'A carga dos dados do Airtable também é feita aqui, uma única vez. Ela apaga os exemplos fictícios e, se houver qualquer problema no arquivo, não grava nada.',
+    ],
+  },
   registrar: {
     titulo: 'Botão “Registrar conversa”',
     icone: '<path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v4l5-4h8a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/><path d="M12 7.5v6M9 10.5h6"/>',
