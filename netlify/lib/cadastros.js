@@ -1,7 +1,7 @@
 import { hojeAqui } from '../../src/dominio.js'
 import { ENTIDADES, validarFicha } from '../../src/entidades.js'
 import { proibido, veRestritos } from './acesso.js'
-import { aposAgradecer, aposDoacao } from './automaticas.js'
+import { aposDoacao } from './automaticas.js'
 import { anotar, conflito, Desistir, diferencas, invalido, json, transacao } from './comum.js'
 import { listarEntradas } from './entradas.js'
 
@@ -83,8 +83,8 @@ export async function alterar(pool, usuario, perfil, e, id, entrada) {
         WHERE id = $1 RETURNING ${colunas(e)}`,
       [id, ...cs.map((c) => dados[c])])
     await anotar(con, { entidade: e, registro: id, acao: 'alterou', usuario, mudancas })
-    if (e === 'doacoes' && mudancas.agradecida?.para) await aposAgradecer(con, usuario, id)
-    return json({ ficha: mascarar(e, nova, perfil) })
+    const agradecimento = e === 'doacoes' ? await aposDoacao(con, usuario, nova, atual) : undefined
+    return json({ ficha: mascarar(e, nova, perfil), agradecimento })
   })
 }
 

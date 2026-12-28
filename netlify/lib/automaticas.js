@@ -28,26 +28,56 @@ async function encerrar(con, usuario, condicao, valores, motivo) {
   for (const t of rows) await anotar(con, { registro: t.pessoa_id, tarefa: t.id, assunto: t.descricao, acao: 'cancelou', usuario, motivo })
 }
 
-// Doação nova: encerra a pergunta sobre a mensal que faltava e cria a tarefa de agradecer.
+const CHEGOU = 'A doação chegou.'
+
+async function mudarTarefa(con, usuario, t, mudancas) {
+  const cs = Object.keys(mudancas)
+  await con.query(
+    `UPDATE tarefas SET ${cs.map((c, i) => `${c} = $${i + 2}`).join(', ')}, versao = versao + 1, alterado_em = now() WHERE id = $1`,
+    [t.id, ...Object.values(mudancas)])
+  const vistas = Object.fromEntries(['situacao', 'prazo', 'responsavel'].filter((c) => c in mudancas).map((c) => [c, { de: t[c], para: mudancas[c] }]))
+  await anotar(con, { registro: mudancas.pessoa_id ?? t.pessoa_id, tarefa: t.id, assunto: mudancas.descricao ?? t.descricao, acao: 'alterou', usuario, mudancas: vistas })
+}
+
+// Doação incluída ou alterada: a tarefa de agradecer acompanha o que a doação diz agora.
 // Doações com mais de 30 dias não geram agradecimento, para ninguém receber um obrigado fora de hora.
-export async function aposDoacao(con, usuario, d) {
+export async function aposDoacao(con, usuario, d, antes = null) {
   const hoje = hojeAqui()
   if (d.pessoa_id && d.tipo === 'Financeira') {
-    await encerrar(con, usuario, 'pessoa_id = $2 AND $3::date >= mensal_de - 10', [d.pessoa_id, d.recebida_em], 'A doação chegou.')
+    await encerrar(con, usuario, 'pessoa_id = $2 AND $3::date >= mensal_de - 10', [d.pessoa_id, d.recebida_em], CHEGOU)
   }
-  if (d.agradecida || d.recebida_em < somarDias(hoje, -30)) return null
+  if (d.agradecida) {
+    await encerrar(con, usuario, 'doacao_id = $2', [d.id], 'A doação foi marcada como agradecida.')
+    return null
+  }
+  const { rows: [t] } = await con.query(
+    'SELECT id, pessoa_id, descricao, situacao, responsavel, prazo::text FROM tarefas WHERE doacao_id = $1 FOR UPDATE', [d.id])
+  const reabrir = Boolean(t && antes?.agradecida)
+  const aberta = ['Aberta', 'Aguardando'].includes(t?.situacao)
+  if (t ? !aberta && !reabrir : d.recebida_em < somarDias(hoje, -30)) return null
   const { rows: [pessoa] } = await con.query(
     `SELECT p.id, ${CUIDA} FROM pessoas p WHERE CASE WHEN $1::int IS NOT NULL THEN p.id = $1 ELSE p.empresa_id = $2 END ORDER BY p.id LIMIT 1`,
     [d.pessoa_id, d.empresa_id])
-  if (!pessoa) return 'sem contato'
-  await criarTarefa(con, usuario, {
-    pessoa, fila: 'Agradecer', descricao: `Agradecer a doação de ${dataBR(d.recebida_em)}`, prazo: diasUteis(hoje, 2), doacao: d.id,
-  })
-  return 'criada'
+  const outroDoador = antes && (antes.pessoa_id !== d.pessoa_id || antes.empresa_id !== d.empresa_id)
+  if (!pessoa) {
+    if (outroDoador) await encerrar(con, usuario, 'doacao_id = $2', [d.id], 'A doação passou para uma empresa sem contato cadastrado.')
+    return 'sem contato'
+  }
+  const descricao = `Agradecer a doação de ${dataBR(d.recebida_em)}`
+  const prazo = diasUteis(hoje, 2)
+  if (!t) {
+    await criarTarefa(con, usuario, { pessoa, fila: 'Agradecer', descricao, prazo, doacao: d.id })
+    return 'criada'
+  }
+  const mudancas = {
+    ...(reabrir && { situacao: 'Aberta', motivo: null, conclusao_id: null, prazo }),
+    ...(outroDoador && t.pessoa_id !== pessoa.id && { pessoa_id: pessoa.id, responsavel: pessoa.responsavel }),
+    ...(t.descricao !== descricao && { descricao }),
+  }
+  if (!Object.keys(mudancas).length) return null
+  await mudarTarefa(con, usuario, t, mudancas)
+  return reabrir || mudancas.pessoa_id ? 'criada' : null
 }
-
-export const aposAgradecer = (con, usuario, doacao) =>
-  encerrar(con, usuario, 'doacao_id = $2', [doacao], 'A doação foi marcada como agradecida.')
 
 // Último vencimento que já passou da tolerância. Dia 31 vira o último dia nos meses curtos.
 export function ultimoVencimento(dia, hoje, tolerancia = 5) {
@@ -74,6 +104,15 @@ export async function verificarMensais(pool, hoje = hojeAqui()) {
       const { rowCount } = await con.query(
         "SELECT 1 FROM doacoes WHERE pessoa_id = $1 AND tipo = 'Financeira' AND recebida_em >= $2::date - 10 LIMIT 1", [pessoa.id, vencimento])
       if (rowCount) return
+      // A doação que tinha encerrado esta pergunta foi apagada ou corrigida: a pergunta volta.
+      const { rows: [t] } = await con.query(
+        "SELECT id, pessoa_id, descricao, situacao, responsavel, prazo::text FROM tarefas WHERE pessoa_id = $1 AND mensal_de = $2 AND situacao = 'Cancelada' AND motivo = $3 FOR UPDATE",
+        [pessoa.id, vencimento, CHEGOU])
+      if (t) {
+        await mudarTarefa(con, ROTINA, t, { situacao: 'Aberta', motivo: null, prazo: diasUteis(hoje, 2) })
+        criadas++
+        return
+      }
       criadas += await criarTarefa(con, ROTINA, {
         pessoa, fila: 'Doação mensal', prazo: diasUteis(hoje, 2), mensal: vencimento,
         descricao: `A doação mensal de ${dataBR(vencimento)} não apareceu. Conferir com o financeiro e, se for o caso, perguntar se está tudo bem`,
@@ -81,4 +120,37 @@ export async function verificarMensais(pool, hoje = hojeAqui()) {
     })
   }
   return criadas
+}
+
+// Doação recente, não agradecida e sem tarefa: a empresa pode ter ganhado um contato depois.
+export async function verificarAgradecimentos(pool, hoje = hojeAqui()) {
+  const { rows } = await pool.query(
+    `SELECT d.id, d.pessoa_id, d.empresa_id, d.tipo, d.agradecida, d.recebida_em::text FROM doacoes d
+      WHERE d.agradecida IS NOT TRUE AND d.recebida_em >= $1 AND NOT EXISTS (SELECT 1 FROM tarefas t WHERE t.doacao_id = d.id)`, [somarDias(hoje, -30)])
+  let criadas = 0
+  for (const d of rows) criadas += await transacao(pool, async (con) => (await aposDoacao(con, ROTINA, d)) === 'criada')
+  return criadas
+}
+
+// Tarefa aberta de quem não entra mais no CRM: fica sem dono, à vista de todos.
+export async function soltarInativos(con, usuario = ROTINA) {
+  const { rows } = await con.query(
+    `SELECT t.id, t.pessoa_id, t.descricao, t.responsavel FROM tarefas t JOIN usuarios u ON u.email = t.responsavel
+      WHERE t.situacao IN ('Aberta', 'Aguardando') AND NOT u.ativo ORDER BY t.id FOR UPDATE OF t`)
+  for (const t of rows) await mudarTarefa(con, usuario, t, { responsavel: null })
+  return rows.length
+}
+
+// Ronda da manhã, antes dos avisos: procura o que ficou solto. Se uma parte falhar, as outras seguem.
+export async function ronda(pool) {
+  const partes = {
+    inativos: () => transacao(pool, (con) => soltarInativos(con)),
+    mensais: () => verificarMensais(pool),
+    agradecimentos: () => verificarAgradecimentos(pool),
+  }
+  const feito = {}
+  for (const [nome, parte] of Object.entries(partes)) {
+    feito[nome] = await parte().catch((erro) => { console.error(`Falha na ronda (${nome}):`, erro.message); return '?' })
+  }
+  return feito
 }
