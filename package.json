@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "mkdir -p public/fontes && cp node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2 public/fontes/inter.woff2 && esbuild src/app.js --bundle --minify --format=esm --target=es2022 --outfile=public/app.js",
-    "test": "node --test"
+    "test": "node --test --test-concurrency=1"
   },
   "dependencies": {
     "@netlify/database": "2.0.6",
