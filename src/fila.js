@@ -1,5 +1,5 @@
 import { $, api, dados, dataBR, el } from './comum.js'
-import { abrirFicha } from './pessoas.js'
+import { abrirFicha } from './cadastros.js'
 import { paginador } from './paginas.js'
 import { abrirMudanca, abrirRegistro } from './registro.js'
 
@@ -15,7 +15,7 @@ function quando(t) {
 function item(t) {
   const li = el('li')
   const nome = el('button', t.nome, { type: 'button', className: 'ligacao' })
-  nome.addEventListener('click', () => abrirFicha(dados.pessoas.find((p) => p.id === t.pessoa_id)))
+  nome.addEventListener('click', () => abrirFicha('pessoas', dados.pessoas.find((p) => p.id === t.pessoa_id)))
   const texto = el('div')
   const detalhes = [t.fila, t.responsavel === dados.eu ? 'com você' : `com ${t.responsavel_nome}`]
   if (t.situacao === 'Aguardando') detalhes.push(`aguardando: ${t.motivo}`)

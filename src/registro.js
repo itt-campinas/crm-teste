@@ -17,7 +17,9 @@ function mostrarTarefas(marcada) {
     l.append(c, el('span', `${t.descricao} (até ${dataBR(t.prazo)})`))
     return l
   }))
-  $('sem-permissao').hidden = !pessoa || pessoa.pode_contatar
+  $('sem-permissao').hidden = !pessoa || pessoa.pode_contatar === true
+  $('sem-permissao').textContent = pessoa?.pode_contatar === false
+    ? 'Esta pessoa não autorizou receber contato do ITT.' : 'Ainda não se sabe se esta pessoa autorizou contato. Pergunte e anote na ficha.'
 }
 
 function mostrarProxima() {
@@ -54,6 +56,7 @@ form.addEventListener('submit', async (ev) => {
     canal: campos.canal.value,
     data: campos.data.value,
     resumo: campos.resumo.value,
+    resultado: campos.resultado.value,
     concluir: [...form.querySelectorAll('[name=tarefa]:checked')].map((c) => {
       const t = dados.tarefas.find((x) => x.id === Number(c.value))
       return { id: t.id, versao: t.versao }

@@ -1,17 +1,13 @@
-// Precisa de um Postgres vazio em DATABASE_URL.
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
 import { after, beforeEach, test } from 'node:test'
-import { getDatabase } from '@netlify/database'
 import { responder } from '../netlify/lib/rotas.js'
 import { hojeAqui } from '../src/dominio.js'
+import { pool, recriarBanco } from './apoio.js'
 
-const { pool } = getDatabase({ connectionString: process.env.DATABASE_URL })
 const EU = 'teste@example.com'
 const hoje = hojeAqui()
 const daqui = (n) => new Date(Date.parse(hoje) + n * 864e5).toISOString().slice(0, 10)
-const pasta = new URL('../netlify/database/migrations/', import.meta.url)
-const base = { nome: 'Fábio Exemplo', email: 'fabio@example.com', telefone: '', papel: 'Lead', situacao: 'Ativo', pode_contatar: true, observacoes: '' }
+const base = { nome: 'Fábio Exemplo', email: 'fabio@example.com', telefone: '', papeis: ['Lead'], situacao: 'Ativo', pode_contatar: true, observacoes: '' }
 
 async function chamar(metodo, caminho, corpo, usuario = EU) {
   const req = new Request(`http://local/api/${caminho}`, { method: metodo, body: corpo && JSON.stringify(corpo) })
@@ -27,14 +23,13 @@ const registro = (t, mais = {}) => ({
 const passo = (mais = {}) => ({ pendencia: 'sim', proxima: { descricao: 'Ligar de novo', responsavel: EU, prazo: daqui(3), ...mais } })
 
 beforeEach(async () => {
-  await pool.query('DROP TABLE IF EXISTS tarefas, interacoes, usuarios, pessoas, historico')
-  for (const f of readdirSync(pasta).sort()) await pool.query(readFileSync(new URL(f, pasta), 'utf8'))
+  await recriarBanco()
   await chamar('GET', 'fila')
 })
 after(() => pool.end())
 
 test('sem login nada é lido nem gravado', async () => {
-  for (const [m, c, d] of [['GET', 'pessoas'], ['GET', 'pessoas/1'], ['GET', 'fila'], ['POST', 'pessoas', base], ['PUT', 'pessoas/1', base],
+  for (const [m, c, d] of [['GET', 'cadastros'], ['GET', 'usuarios'], ['POST', 'entradas', {}], ['GET', 'pessoas/1'], ['GET', 'fila'], ['POST', 'pessoas', base], ['PUT', 'pessoas/1', base],
     ['DELETE', 'pessoas/1', { versao: 1 }], ['POST', 'registros', {}], ['PUT', 'tarefas/1', {}]]) {
     const r = await chamar(m, c, d, null)
     assert.deepEqual([r.status, Object.keys(r)], [401, ['status', 'erro']], `${m} ${c}`)
@@ -42,9 +37,9 @@ test('sem login nada é lido nem gravado', async () => {
 })
 
 test('pessoas: cria, altera, registra o histórico e exclui', async () => {
-  const { status, pessoa } = await chamar('POST', 'pessoas', base)
+  const { status, ficha: pessoa } = await chamar('POST', 'pessoas', base)
   assert.deepEqual([status, pessoa.telefone], [201, null])
-  assert.equal((await chamar('PUT', `pessoas/${pessoa.id}`, { ...base, situacao: 'Inativo', versao: 1 })).pessoa.versao, 2)
+  assert.equal((await chamar('PUT', `pessoas/${pessoa.id}`, { ...base, situacao: 'Inativo', versao: 1 })).ficha.versao, 2)
   const { historico } = await chamar('GET', `pessoas/${pessoa.id}`)
   assert.deepEqual(historico.map((h) => h.acao), ['alterou', 'criou'])
   assert.deepEqual(historico[0].mudancas, { situacao: { de: 'Ativo', para: 'Inativo' } })
@@ -53,18 +48,18 @@ test('pessoas: cria, altera, registra o histórico e exclui', async () => {
 })
 
 test('pessoas: duas gravações simultâneas, só uma vale', async () => {
-  const [ana] = (await chamar('GET', 'pessoas')).pessoas
+  const [ana] = (await chamar('GET', 'cadastros')).pessoas
   const rs = await Promise.all([1, 2].map((n) => chamar('PUT', `pessoas/${ana.id}`, { ...ana, telefone: `(19) 5555-020${n}` })))
   assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409])
 })
 
 test('pessoas: recusa dados inválidos e guarda código como texto', async () => {
-  const r = await chamar('POST', 'pessoas', { ...base, nome: '  ', email: 'semarroba', papel: 'Outro' })
-  assert.deepEqual([r.status, Object.keys(r.erros).sort()], [422, ['email', 'nome', 'papel']])
+  const r = await chamar('POST', 'pessoas', { ...base, nome: '  ', email: 'semarroba', papeis: ['Outro'] })
+  assert.deepEqual([r.status, Object.keys(r.erros).sort()], [422, ['email', 'nome', 'papeis']])
   assert.equal((await chamar('GET', 'pessoas/1%20OR%201=1')).status, 404)
   assert.equal((await chamar('PATCH', 'pessoas/1', {})).status, 404)
   const nome = `O'Neil <img src=x onerror=alert(1)>; DROP TABLE pessoas;--`
-  assert.equal((await chamar('POST', 'pessoas', { ...base, nome })).pessoa.nome, nome)
+  assert.equal((await chamar('POST', 'pessoas', { ...base, nome })).ficha.nome, nome)
 })
 
 test('fila: vencidas primeiro, e quem entra passa a fazer parte da equipe', async () => {
@@ -130,10 +125,10 @@ test('tarefa: adiar guarda o prazo original, o autor e o motivo', async () => {
 })
 
 test('tarefa: cancelada sai da fila; excluir a pessoa leva as tarefas dela', async () => {
-  const [ana, bruno] = [await tarefa('Ana'), await tarefa('Bruno')]
+  const [ana, carla] = [await tarefa('Ana'), await tarefa('Carla')]
   await chamar('PUT', `tarefas/${ana.id}`, { ...ana, situacao: 'Cancelada', motivo: 'Repetida' })
   assert.equal(await tarefa('Ana'), undefined)
-  await chamar('POST', 'registros', registro(bruno, passo()))
-  assert.equal((await chamar('DELETE', `pessoas/${bruno.pessoa_id}`, { versao: 1 })).status, 200)
-  assert.equal(await tarefa('Bruno'), undefined)
+  await chamar('POST', 'registros', registro(carla, passo()))
+  assert.equal((await chamar('DELETE', `pessoas/${carla.pessoa_id}`, { versao: 1 })).status, 200)
+  assert.equal(await tarefa('Carla'), undefined)
 })

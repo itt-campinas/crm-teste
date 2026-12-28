@@ -1,7 +1,12 @@
 export const $ = (id) => document.getElementById(id)
 
 // Dados carregados do servidor, compartilhados pelas telas.
-export const dados = { pessoas: [], tarefas: [], equipe: [], hoje: '', eu: '' }
+const VAZIO = {
+  pessoas: [], empresas: [], doacoes: [], projetos: [], eventos: [], documentos: [],
+  entradas: [], tarefas: [], equipe: [], usuarios: [], hoje: '', eu: '', perfil: '',
+}
+export const dados = { ...VAZIO }
+export const esvaziar = () => Object.assign(dados, VAZIO)
 
 export function el(nome, texto, props = {}) {
   const e = Object.assign(document.createElement(nome), props)
@@ -36,8 +41,9 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
 }
 
 export async function carregar() {
-  const [fila, lista] = await Promise.all([api('fila'), api('pessoas')])
-  Object.assign(dados, fila, lista)
+  const [fila, cadastros] = await Promise.all([api('fila'), api('cadastros')])
+  const usuarios = fila.perfil === 'Administrador' ? await api('usuarios') : {}
+  Object.assign(dados, fila, cadastros, usuarios)
   document.dispatchEvent(new Event('dados'))
 }
 

@@ -23,6 +23,8 @@ export async function transacao(pool, trabalho) {
   } catch (erro) {
     await con.query('ROLLBACK').catch(() => {})
     if (erro instanceof Desistir) return erro.resposta
+    // Ligação com outro registro: impede excluir o que está em uso ou apontar para o que já saiu.
+    if (erro.code === '23503') return json({ erro: 'Há outros registros ligados a este, ou o item escolhido já foi excluído. Atualize a página e confira.' }, 409)
     throw erro
   } finally {
     con.release()
@@ -34,12 +36,12 @@ export function diferencas(campos, antes, depois) {
   for (const campo of campos) {
     const de = antes?.[campo] ?? null
     const para = depois?.[campo] ?? null
-    if (de !== para) mudancas[campo] = { de, para }
+    if (JSON.stringify(de) !== JSON.stringify(para)) mudancas[campo] = { de, para }
   }
   return mudancas
 }
 
-export const anotar = (con, { pessoa, tarefa = null, assunto = null, acao, usuario, mudancas = {}, motivo = null }) =>
+export const anotar = (con, { entidade = 'pessoas', registro = null, tarefa = null, assunto = null, acao, usuario, mudancas = {}, motivo = null }) =>
   con.query(
-    'INSERT INTO historico (pessoa_id, tarefa_id, assunto, acao, usuario, mudancas, motivo) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-    [pessoa, tarefa, assunto, acao, usuario, JSON.stringify(mudancas), motivo])
+    'INSERT INTO historico (entidade, registro_id, tarefa_id, assunto, acao, usuario, mudancas, motivo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+    [entidade, registro, tarefa, assunto, acao, usuario, JSON.stringify(mudancas), motivo])

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cadastro do ITT (teste)</title>
+<title>CRM do ITT (teste)</title>
 <link rel="icon" href="img/itt-horizontal.svg">
 <link rel="stylesheet" href="estilo.css">
 <script type="module" src="app.js"></script>
@@ -16,7 +16,6 @@
 </header>
 <nav id="barra" aria-label="Telas" hidden>
   <button id="ir-fila" type="button">Minha fila</button>
-  <button id="ir-cadastro" type="button">Pessoas</button>
   <button id="registrar" class="forte" type="button">Registrar conversa</button>
 </nav>
 <p id="aviso" role="status"></p>
@@ -24,7 +23,7 @@
 <p id="carregando" class="centro" role="status">Carregando…</p>
 
 <main id="acesso" class="acesso" hidden>
-  <h1 id="acesso-titulo">Entrar no cadastro</h1>
+  <h1 id="acesso-titulo">Entrar no CRM</h1>
   <p id="acesso-texto">O acesso é só para pessoas convidadas.</p>
   <button id="google" class="forte" type="button">Entrar com o Google</button>
   <form id="form-acesso">
@@ -33,6 +32,7 @@
     <label>Senha<input name="senha" type="password" autocomplete="current-password" required minlength="8"></label>
     <p class="erro" id="acesso-erro" role="alert"></p>
     <button id="acesso-enviar">Entrar</button>
+    <button id="esqueci" class="ligacao" type="button">Esqueci a senha, ou ainda não criei uma</button>
   </form>
 </main>
 
@@ -46,35 +46,12 @@
   <div id="fila-abaixo" class="controles"></div>
 </main>
 
-<main id="cadastro" hidden>
-  <div class="titulo"><h1>Pessoas</h1><button id="nova" class="forte" type="button">Nova pessoa</button></div>
-  <div class="filtros">
-    <label>Buscar<input id="busca" type="search" placeholder="Nome, e-mail, telefone ou observação"></label>
-    <label>Papel<select id="f-papel"><option value="">Todos</option></select></label>
-    <label>Situação<select id="f-situacao"><option value="">Todas</option></select></label>
-  </div>
-  <div id="pessoas-acima" class="controles" tabindex="-1"></div>
-  <div class="rolagem">
-    <table>
-      <thead><tr><th>Nome</th><th>Papel</th><th>Situação</th><th>E-mail</th><th>Telefone</th><th>Pode contatar?</th></tr></thead>
-      <tbody id="linhas"></tbody>
-    </table>
-  </div>
-  <div id="pessoas-abaixo" class="controles"></div>
-</main>
+<div id="telas"></div>
 
 <dialog id="ficha" aria-labelledby="ficha-titulo">
   <form id="form-ficha" novalidate>
     <h2 id="ficha-titulo"></h2>
-    <label>Nome<input name="nome" maxlength="120" required><span class="erro" data-erro="nome"></span></label>
-    <div class="dupla">
-      <label>E-mail<input name="email" type="email" maxlength="200"><span class="erro" data-erro="email"></span></label>
-      <label>Telefone<input name="telefone" type="tel" maxlength="30"><span class="erro" data-erro="telefone"></span></label>
-      <label>Papel<select name="papel"></select><span class="erro" data-erro="papel"></span></label>
-      <label>Situação<select name="situacao"></select><span class="erro" data-erro="situacao"></span></label>
-    </div>
-    <label class="marca"><input name="pode_contatar" type="checkbox"> Autorizou receber contato do ITT</label>
-    <label>Observações<textarea name="observacoes" rows="3" maxlength="2000"></textarea><span class="erro" data-erro="observacoes"></span></label>
+    <div id="ficha-campos" class="dupla"></div>
     <p class="erro erro-geral" role="alert"></p>
     <div class="acoes" id="acoes">
       <button id="excluir" class="perigo" type="button">Excluir</button>
@@ -82,16 +59,57 @@
       <button id="salvar" class="forte">Salvar</button>
     </div>
     <div class="confirma" id="confirma" hidden>
-      <p>Excluir esta ficha? As conversas e as tarefas desta pessoa também saem, e o histórico registra quem excluiu.</p>
+      <p id="confirma-texto"></p>
       <div class="acoes"><button id="nao-excluir" type="button">Manter</button><button id="sim-excluir" class="perigo" type="button">Excluir ficha</button></div>
     </div>
   </form>
   <section id="acompanhamento" hidden>
-    <div class="titulo"><h3>Conversas</h3><button id="ficha-registrar" type="button">Registrar conversa</button></div>
-    <ol id="conversas" class="eventos"></ol>
-    <h3>Tarefas abertas</h3><ol id="ficha-tarefas" class="eventos"></ol>
+    <div id="ficha-pessoa">
+      <div class="titulo"><h3>Conversas</h3><button id="ficha-registrar" type="button">Registrar conversa</button></div>
+      <ol id="conversas" class="eventos"></ol>
+      <h3>Tarefas abertas</h3><ol id="ficha-tarefas" class="eventos"></ol>
+    </div>
+    <div id="ligados"></div>
     <h3>Histórico de mudanças</h3><ol id="eventos" class="eventos"></ol>
   </section>
+</dialog>
+
+<dialog id="entrada" aria-labelledby="entrada-titulo">
+  <form id="form-entrada" novalidate>
+    <h2 id="entrada-titulo">Nova entrada</h2>
+    <label>Quem entrou em contato<select name="pessoa_id"></select><span class="erro" data-erro="pessoa_id"></span></label>
+    <fieldset id="contato-novo" class="quadro"><legend class="oculto">Contato novo</legend>
+      <label>Nome<input name="nome" maxlength="120"><span class="erro" data-erro="nome"></span></label>
+      <div class="dupla">
+        <label>E-mail<input name="email" type="email" maxlength="200"><span class="erro" data-erro="email"></span></label>
+        <label>Telefone<input name="telefone" type="tel" maxlength="30"><span class="erro" data-erro="telefone"></span></label>
+      </div>
+    </fieldset>
+    <div class="dupla">
+      <label>Por onde chegou<select name="canal"></select><span class="erro" data-erro="canal"></span></label>
+      <label>Quando<input name="recebida_em" type="date"><span class="erro" data-erro="recebida_em"></span></label>
+    </div>
+    <label>O que a pessoa escreveu ou disse<textarea name="conteudo" rows="4" maxlength="4000"></textarea><span class="erro" data-erro="conteudo"></span></label>
+    <div class="dupla">
+      <label>Quem vai responder<select name="responsavel"></select><span class="erro" data-erro="responsavel"></span></label>
+      <label>Até quando<input name="prazo" type="date"><span class="erro" data-erro="prazo"></span></label>
+    </div>
+    <p class="erro erro-geral" role="alert"></p>
+    <div class="acoes"><button id="entrada-cancelar" type="button">Cancelar</button><button id="entrada-salvar" class="forte">Salvar entrada</button></div>
+  </form>
+</dialog>
+
+<dialog id="usuario" aria-labelledby="usuario-titulo">
+  <form id="form-usuario" novalidate>
+    <h2 id="usuario-titulo"></h2>
+    <label>E-mail<input name="email" type="email" maxlength="200"><span class="erro" data-erro="email"></span></label>
+    <label>Nome<input name="nome" maxlength="120"><span class="erro" data-erro="nome"></span></label>
+    <label>Perfil<select name="perfil"></select><span class="erro" data-erro="perfil"></span></label>
+    <p id="perfil-explica" class="detalhe"></p>
+    <label class="marca" id="campo-ativo"><input name="ativo" type="checkbox"> Pode entrar no CRM</label>
+    <p class="erro erro-geral" role="alert"></p>
+    <div class="acoes"><button id="usuario-cancelar" type="button">Cancelar</button><button id="usuario-salvar" class="forte">Salvar</button></div>
+  </form>
 </dialog>
 
 <dialog id="registro" aria-labelledby="registro-titulo">
@@ -104,6 +122,7 @@
       <label>Data<input name="data" type="date"><span class="erro" data-erro="data"></span></label>
     </div>
     <label>O que conversamos<textarea name="resumo" rows="3" maxlength="2000"></textarea><span class="erro" data-erro="resumo"></span></label>
+    <label>Resultado, se houve<input name="resultado" maxlength="300" placeholder="Ex.: vai doar em janeiro"><span class="erro" data-erro="resultado"></span></label>
     <fieldset id="concluir"><legend>Esta conversa conclui</legend><div id="concluir-lista"></div></fieldset>
     <fieldset><legend>Ficou algo pendente?</legend>
       <label class="marca"><input name="pendencia" type="radio" value="nao"> Não, está resolvido</label>

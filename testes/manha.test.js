@@ -1,17 +1,12 @@
-// Precisa de um Postgres vazio em DATABASE_URL.
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
 import { after, beforeEach, test } from 'node:test'
-import { getDatabase } from '@netlify/database'
 import { avisarEquipe } from '../netlify/lib/avisos.js'
+import { pool, recriarBanco } from './apoio.js'
 
-const { pool } = getDatabase({ connectionString: process.env.DATABASE_URL })
-const pasta = new URL('../netlify/database/migrations/', import.meta.url)
 const HOJE = '2027-03-10'
 
 beforeEach(async () => {
-  await pool.query('DROP TABLE IF EXISTS tarefas, interacoes, usuarios, pessoas, historico')
-  for (const f of readdirSync(pasta).sort()) await pool.query(readFileSync(new URL(f, pasta), 'utf8'))
+  await recriarBanco()
   await pool.query("INSERT INTO usuarios (email, nome) VALUES ('a@itt.test', 'A'), ('b@itt.test', 'B'), ('c@itt.test', 'C')")
   const { rows: [{ id }] } = await pool.query('SELECT min(id) AS id FROM pessoas')
   for (const [quem, prazo, oque] of [['a', '2027-03-08', 'vencida'], ['a', HOJE, 'de hoje'], ['a', '2027-03-11', 'de amanhã'], ['b', HOJE, 'do B'], ['c', '2027-03-11', 'do C']]) {
