@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
 import { responder } from '../netlify/lib/rotas.js'
-import { diasUteis, DOMINIO, hojeAqui } from '../src/dominio.js'
+import { ASSUNTOS, CANAIS, CANAIS_ENTRADA, diasUteis, DOMINIO, hojeAqui } from '../src/dominio.js'
 import { ENTIDADES, lerValor, normalizarCnpj, normalizarCpf, validarFicha } from '../src/entidades.js'
 import { pool, recriarBanco } from './apoio.js'
 
@@ -18,7 +18,7 @@ async function chamar(quem, metodo, caminho, corpo, criarAcesso = async (e) => {
 const total = async (tabela) => (await pool.query(`SELECT count(*)::int AS n FROM ${tabela}`)).rows[0].n
 const achar = async (quem, e, nome) => (await chamar(quem, 'GET', 'cadastros'))[e].find((r) => r.nome === nome)
 const entrada = (mais = {}) => ({
-  envio: crypto.randomUUID(), canal: 'E-mail', recebida_em: hoje, conteudo: 'Quero saber do curso.', responsavel: EQ, prazo: hoje, ...mais,
+  envio: crypto.randomUUID(), assunto: 'Cursos', canal: 'E-mail', recebida_em: hoje, conteudo: 'Quero saber do curso.', responsavel: EQ, prazo: hoje, ...mais,
 })
 
 beforeEach(async () => {
@@ -126,7 +126,7 @@ test('entrada: cria o contato, a entrada e a tarefa, e a resposta fecha o ciclo'
   const [e] = c.entradas
   assert.deepEqual([c.entradas.length, e.situacao, c.pessoas.filter((p) => p.nome === 'Fábio Exemplo').length], [1, 'Aguardando resposta', 1])
   const t = (await chamar(EQ, 'GET', 'fila')).tarefas.find((x) => x.pessoa_id === e.pessoa_id)
-  assert.deepEqual([t.fila, t.descricao], ['Responder entradas', 'Responder: Quero saber do curso.'])
+  assert.deepEqual([t.fila, t.descricao], ['Responder entradas', 'Responder (Cursos): Quero saber do curso.'])
   await chamar(EQ, 'POST', 'registros', {
     envio: crypto.randomUUID(), pessoa_id: e.pessoa_id, canal: 'E-mail', data: hoje, resumo: 'Respondi.', resultado: 'Vai se inscrever',
     concluir: [{ id: t.id, versao: t.versao }], pendencia: 'nao',
@@ -169,4 +169,14 @@ test('regras: CPF, CNPJ, valores, links e datas', () => {
   assert.deepEqual(erros('doacoes', { recebida_em: '2999-01-01', tipo: 'Material', pessoa_id: 1 }), ['recebida_em'])
   assert.deepEqual(erros('projetos', { nome: 'X', inicio: '2026-02-01', termino: '2026-01-01' }), ['termino'])
   assert.deepEqual([diasUteis('2026-12-28', 2), diasUteis('2027-01-01', 2)], ['2026-12-30', '2027-01-05'])
+})
+
+test('entrada: exige o assunto, e o banco aceita toda a lista de assuntos e canais', async () => {
+  const pessoa = (await achar(ADM, 'pessoas', 'Ana Exemplo')).id
+  assert.ok((await chamar(EQ, 'POST', 'entradas', entrada({ pessoa_id: pessoa, assunto: '' }))).erros.assunto)
+  for (const assunto of ASSUNTOS) assert.equal((await chamar(EQ, 'POST', 'entradas', entrada({ pessoa_id: pessoa, assunto }))).status, 201, assunto)
+  for (const canal of CANAIS_ENTRADA) assert.equal((await chamar(EQ, 'POST', 'entradas', entrada({ pessoa_id: pessoa, canal }))).status, 201, canal)
+  const conversa = (canal) => chamar(EQ, 'POST', 'registros', { envio: crypto.randomUUID(), pessoa_id: pessoa, canal, data: hoje, resumo: 'Oi', pendencia: 'nao' })
+  for (const canal of CANAIS) assert.equal((await conversa(canal)).status, 201, canal)
+  assert.equal((await conversa('Site')).status, 422)
 })

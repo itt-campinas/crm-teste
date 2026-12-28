@@ -5,7 +5,7 @@ import { exigirResponsavel } from './tarefas.js'
 // A situação não é gravada: ela vem da tarefa criada com a entrada.
 export async function listarEntradas(pool) {
   const { rows } = await pool.query(
-    `SELECT e.id, e.recebida_em::text, e.canal, e.conteudo, e.pessoa_id, coalesce(u.nome, t.responsavel) AS responsavel, t.prazo::text,
+    `SELECT e.id, e.recebida_em::text, e.assunto, e.canal, e.conteudo, e.pessoa_id, coalesce(u.nome, t.responsavel) AS responsavel, t.prazo::text,
             CASE WHEN t.situacao = 'Concluída' THEN 'Respondida' WHEN t.situacao = 'Cancelada' THEN 'Encerrada sem resposta' 
                  WHEN t.responsavel IS NULL THEN 'Sem dono' ELSE 'Aguardando resposta' END AS situacao
        FROM entradas e JOIN tarefas t ON t.entrada_id = e.id LEFT JOIN usuarios u ON u.email = t.responsavel
@@ -37,10 +37,10 @@ export async function criarEntrada(pool, usuario, entrada) {
     }
     if (dados.responsavel) await exigirResponsavel(con, dados.responsavel)
     const { rows: [e] } = await con.query(
-      'INSERT INTO entradas (envio, recebida_em, canal, conteudo, pessoa_id, autor) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
-      [dados.envio, dados.recebida_em, dados.canal, dados.conteudo, pessoa, usuario])
+      'INSERT INTO entradas (envio, recebida_em, assunto, canal, conteudo, pessoa_id, autor) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id',
+      [dados.envio, dados.recebida_em, dados.assunto, dados.canal, dados.conteudo, pessoa, usuario])
     const resumo = [...dados.conteudo.replace(/\s+/g, ' ')]
-    const descricao = `Responder: ${resumo.slice(0, 120).join('')}${resumo.length > 120 ? '…' : ''}`
+    const descricao = `Responder${dados.assunto === 'Outro' ? '' : ` (${dados.assunto})`}: ${resumo.slice(0, 120).join('')}${resumo.length > 120 ? '…' : ''}`
     const { rows: [t] } = await con.query(
       `INSERT INTO tarefas (pessoa_id, entrada_id, fila, descricao, responsavel, prazo_original, prazo)
        VALUES ($1, $2, 'Responder entradas', $3, $4, $5, $5) RETURNING id`, [pessoa, e.id, descricao, dados.responsavel, dados.prazo])

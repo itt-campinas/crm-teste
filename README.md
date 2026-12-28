@@ -23,7 +23,7 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 - Doação nova cria a tarefa de agradecer (`netlify/lib/automaticas.js`). Concluir a tarefa marca a doação, e marcar a doação encerra a tarefa. Doação com mais de 30 dias não gera tarefa.
 - Doação mensal combinada (dia e início, na ficha da pessoa) que não aparece em 5 dias cria uma tarefa por vencimento. Registrar a doação encerra a tarefa.
 - As tarefas automáticas vão para o responsável pelo relacionamento; sem ele, ficam sem dono.
-- Toda entrada nova já cria a tarefa de respondê-la. A situação da entrada vem dessa tarefa.
+- Toda entrada nova tem um assunto (`ASSUNTOS`, em `src/dominio.js`) e já cria a tarefa de respondê-la. A situação da entrada vem dessa tarefa.
 - A data do último contato vem das conversas; ninguém a digita.
 - Quem salva uma tela desatualizada recebe um aviso, em vez de apagar o trabalho de outra pessoa.
 
