@@ -1,5 +1,5 @@
 import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
-import { CANAIS, diasUteis, validarEntrada } from './dominio.js'
+import { ASSUNTOS, CANAIS_ENTRADA, diasUteis, validarEntrada } from './dominio.js'
 import { abrirFicha } from './cadastros.js'
 import { montarLista } from './lista.js'
 
@@ -18,6 +18,7 @@ export function montarEntradas() {
     colunas: [
       { rotulo: 'Quem', valor: (r) => pessoaDe(r)?.nome ?? '–' },
       { rotulo: 'Chegou em', valor: (r) => dataBR(r.recebida_em) },
+      { rotulo: 'Assunto', valor: (r) => r.assunto },
       { rotulo: 'Por onde', valor: (r) => r.canal },
       { rotulo: 'O que disse', valor: (r) => r.conteudo },
       { rotulo: 'Situação', valor: (r) => r.situacao },
@@ -25,9 +26,10 @@ export function montarEntradas() {
     ],
     filtros: [
       { rotulo: 'Situação', opcoes: SITUACOES.map((s) => [s, s]), aceita: (r, v) => r.situacao === v },
-      { rotulo: 'Por onde', opcoes: CANAIS.map((c) => [c, c]), aceita: (r, v) => r.canal === v },
+      { rotulo: 'Assunto', opcoes: ASSUNTOS.map((a) => [a, a]), aceita: (r, v) => r.assunto === v },
+      { rotulo: 'Por onde', opcoes: CANAIS_ENTRADA.map((c) => [c, c]), aceita: (r, v) => r.canal === v },
     ],
-    textoDe: (r) => [pessoaDe(r)?.nome, r.conteudo, r.canal, r.responsavel].join(' '),
+    textoDe: (r) => [pessoaDe(r)?.nome, r.conteudo, r.assunto, r.canal, r.responsavel].join(' '),
   })
 }
 export const mostrarEntradas = () => mostrar(dados.entradas)
@@ -43,7 +45,8 @@ function abrirEntrada() {
   mensagem(form.querySelector('.erro-geral'))
   envio = crypto.randomUUID()
   campos.pessoa_id.replaceChildren(el('option', 'Contato novo', { value: '' }), ...dados.pessoas.map((p) => el('option', p.nome, { value: p.id })))
-  campos.canal.replaceChildren(el('option', 'Escolha', { value: '' }), ...opcoes(CANAIS))
+  campos.assunto.replaceChildren(el('option', 'Escolha', { value: '' }), ...opcoes(ASSUNTOS))
+  campos.canal.replaceChildren(el('option', 'Escolha', { value: '' }), ...opcoes(CANAIS_ENTRADA))
   campos.responsavel.replaceChildren(el('option', 'Sem dono, a atribuir', { value: '' }), ...opcoes(dados.equipe))
   campos.recebida_em.value = campos.recebida_em.max = campos.prazo.min = dados.hoje
   sugerirPrazo()
@@ -66,7 +69,7 @@ campos.pessoa_id.addEventListener('change', () => {
 form.addEventListener('submit', async (ev) => {
   ev.preventDefault()
   const corpo = { envio }
-  for (const c of ['pessoa_id', 'nome', 'email', 'telefone', 'canal', 'recebida_em', 'conteudo', 'responsavel', 'prazo']) corpo[c] = campos[c].value
+  for (const c of ['pessoa_id', 'nome', 'email', 'telefone', 'assunto', 'canal', 'recebida_em', 'conteudo', 'responsavel', 'prazo']) corpo[c] = campos[c].value
   const { erros } = validarEntrada(corpo, dados.hoje)
   mostrarErros(form, erros ?? {})
   if (erros) return

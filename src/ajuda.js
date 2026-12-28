@@ -16,7 +16,7 @@ const AJUDA = {
     titulo: 'Entradas',
     icone: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>',
     textos: [
-      'Guarda o que chega ao ITT: um pedido de informação, uma oferta de doação, alguém que quer ser voluntário. Quando algo chegar, clique em “Nova entrada” e anote quem é, por onde veio e o que disse. Se a pessoa ainda não tem ficha, ela é criada ali mesmo.',
+      'Guarda o que chega ao ITT: um pedido de informação, uma oferta de doação, alguém que quer ser voluntário. Quando algo chegar, clique em “Nova entrada” e anote quem é, por onde veio, o assunto e o que disse. Se a pessoa ainda não tem ficha, ela é criada ali mesmo.',
       'O CRM abre sozinho a tarefa de responder, com prazo sugerido de dois dias úteis desde a chegada. Se você não souber quem deve responder, deixe sem dono: ela aparece para todos em Minha fila. A entrada passa a “Respondida” quando essa tarefa é concluída. Por enquanto, o registro é feito à mão.',
     ],
   },

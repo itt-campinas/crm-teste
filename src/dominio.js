@@ -1,5 +1,8 @@
 // Regras usadas tanto pela tela quanto pelo servidor.
-export const CANAIS = ['WhatsApp', 'Telefone', 'E-mail', 'Presencial', 'Outro']
+export const CANAIS = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Presencial', 'Outro']
+// Pelo site chega um pedido, mas não se conversa.
+export const CANAIS_ENTRADA = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Site', 'Presencial', 'Outro']
+export const ASSUNTOS = ['Doação', 'Voluntariado', 'Cursos', 'Parceria', 'Informação', 'Outro']
 export const PERFIS = ['Equipe', 'Captação', 'Administrador']
 export const FILAS = ['Responder entradas', 'Agradecer', 'Primeiro contato', 'Retorno aguardado', 'Completar cadastro', 'Doação mensal']
 
@@ -76,11 +79,12 @@ export function validarEntrada(entrada, hoje) {
     nome: texto(entrada?.nome), email: texto(entrada?.email).toLowerCase() || null, telefone: texto(entrada?.telefone) || null,
   }
   const dados = {
-    envio: entrada?.envio, canal: entrada?.canal, recebida_em: entrada?.recebida_em, conteudo: texto(entrada?.conteudo),
+    envio: entrada?.envio, assunto: entrada?.assunto, canal: entrada?.canal, recebida_em: entrada?.recebida_em, conteudo: texto(entrada?.conteudo),
     pessoa_id: nova ? null : Number(entrada.pessoa_id), nova, responsavel: entrada?.responsavel || null, prazo: entrada?.prazo,
   }
   if (!ENVIO.test(dados.envio ?? '')) erros.envio = 'Envio sem identificação.'
-  if (!CANAIS.includes(dados.canal)) erros.canal = 'Escolha por onde chegou.'
+  if (!ASSUNTOS.includes(dados.assunto)) erros.assunto = 'Escolha o assunto.'
+  if (!CANAIS_ENTRADA.includes(dados.canal)) erros.canal = 'Escolha por onde chegou.'
   if (!dataValida(dados.recebida_em)) erros.recebida_em = 'Informe quando chegou.'
   else if (dados.recebida_em > hoje) erros.recebida_em = 'A data não pode ser no futuro.'
   if (!dados.conteudo) erros.conteudo = 'Copie ou resuma o que a pessoa escreveu ou disse.'

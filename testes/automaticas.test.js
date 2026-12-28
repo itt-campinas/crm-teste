@@ -17,7 +17,7 @@ async function chamar(quem, metodo, caminho, corpo) {
 const tarefasDe = async (id) => (await pool.query('SELECT * FROM tarefas WHERE pessoa_id = $1 AND (doacao_id IS NOT NULL OR mensal_de IS NOT NULL) ORDER BY id', [id])).rows
 const doar = (mais = {}) => chamar(A, 'POST', 'doacoes', { recebida_em: hoje, tipo: 'Financeira', pessoa_id: ana, valor: 777, ...mais })
 const entrada = (mais = {}) => chamar(A, 'POST', 'entradas', {
-  envio: crypto.randomUUID(), canal: 'E-mail', recebida_em: hoje, conteudo: 'Quero saber do curso.', prazo: hoje, pessoa_id: ana, ...mais,
+  envio: crypto.randomUUID(), assunto: 'Cursos', canal: 'E-mail', recebida_em: hoje, conteudo: 'Quero saber do curso.', prazo: hoje, pessoa_id: ana, ...mais,
 })
 const solta = async () => (await chamar(A, 'GET', 'fila')).tarefas.find((t) => !t.responsavel)
 
