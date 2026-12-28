@@ -1,7 +1,7 @@
 // Regras usadas tanto pela tela quanto pelo servidor.
 export const CANAIS = ['WhatsApp', 'Telefone', 'E-mail', 'Presencial', 'Outro']
 export const PERFIS = ['Equipe', 'Captação', 'Administrador']
-export const FILAS = ['Responder entradas', 'Agradecer', 'Primeiro contato', 'Retorno aguardado', 'Completar cadastro']
+export const FILAS = ['Responder entradas', 'Agradecer', 'Primeiro contato', 'Retorno aguardado', 'Completar cadastro', 'Doação mensal']
 
 const ENVIO = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const texto = (valor) => (typeof valor === 'string' ? valor.trim() : '')
@@ -59,9 +59,13 @@ export function validarMudanca(entrada, hoje, atual) {
   if (!['Aberta', 'Aguardando', 'Cancelada'].includes(dados.situacao)) erros.situacao = 'Escolha uma situação da lista.'
   if (!dataValida(dados.prazo)) erros.prazo = 'Informe o prazo.'
   else if (dados.prazo < hoje && dados.prazo !== atual?.prazo) erros.prazo = 'Escolha hoje ou uma data futura.'
-  if (typeof dados.responsavel !== 'string' || !dados.responsavel) erros.responsavel = 'Escolha quem fará.'
-  if (!dados.motivo) erros.motivo = 'Diga o motivo. Ele fica no histórico.'
-  else if ([...dados.motivo].length > 500) erros.motivo = 'Use no máximo 500 caracteres.'
+  // Tarefa sem dono: atribuir dispensa o motivo, e cancelar dispensa o responsável.
+  const semDono = atual && !atual.responsavel
+  if (!dados.responsavel && semDono && dados.situacao === 'Cancelada') dados.responsavel = null
+  else if (typeof dados.responsavel !== 'string' || !dados.responsavel) erros.responsavel = 'Escolha quem fará.'
+  if (!dados.motivo && semDono && dados.situacao === 'Aberta') dados.motivo = null
+  else if (!dados.motivo) erros.motivo = 'Diga o motivo. Ele fica no histórico.'
+  else if (dados.motivo.length > 500) erros.motivo = 'Use no máximo 500 caracteres.'
   return { dados, erros: ouNulo(erros) }
 }
 
@@ -73,7 +77,7 @@ export function validarEntrada(entrada, hoje) {
   }
   const dados = {
     envio: entrada?.envio, canal: entrada?.canal, recebida_em: entrada?.recebida_em, conteudo: texto(entrada?.conteudo),
-    pessoa_id: nova ? null : Number(entrada.pessoa_id), nova, responsavel: entrada?.responsavel, prazo: entrada?.prazo,
+    pessoa_id: nova ? null : Number(entrada.pessoa_id), nova, responsavel: entrada?.responsavel || null, prazo: entrada?.prazo,
   }
   if (!ENVIO.test(dados.envio ?? '')) erros.envio = 'Envio sem identificação.'
   if (!CANAIS.includes(dados.canal)) erros.canal = 'Escolha por onde chegou.'
@@ -87,7 +91,7 @@ export function validarEntrada(entrada, hoje) {
     if (nova.email && (nova.email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nova.email))) erros.email = 'Confira o e-mail: falta o @ ou o domínio.'
     if (nova.telefone && nova.telefone.length > 30) erros.telefone = 'Use no máximo 30 caracteres.'
   } else if (!Number.isInteger(dados.pessoa_id) || dados.pessoa_id < 1) erros.pessoa_id = 'Escolha a pessoa.'
-  if (typeof dados.responsavel !== 'string' || !dados.responsavel) erros.responsavel = 'Escolha quem vai responder.'
+  if (dados.responsavel !== null && typeof dados.responsavel !== 'string') erros.responsavel = 'Escolha alguém da lista.'
   if (!dataValida(dados.prazo)) erros.prazo = 'Informe até quando.'
   else if (dados.prazo < hoje) erros.prazo = 'Escolha hoje ou uma data futura.'
   return { dados, erros: ouNulo(erros) }

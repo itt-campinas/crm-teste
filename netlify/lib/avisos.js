@@ -16,8 +16,9 @@ export async function enviarPeloGmail(mensagem) {
 
 const contar = (n) => `${n} ${n === 1 ? 'tarefa aberta' : 'tarefas abertas'}`
 
-export function montar(tarefas, hoje, endereco, total = contar(tarefas.length)) {
+export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), semDono = []) {
   const grupos = [
+    ['SEM DONO, À ESPERA DE ALGUÉM', semDono],
     ['VENCIDAS', tarefas.filter((t) => t.prazo < hoje)],
     ['PARA HOJE', tarefas.filter((t) => t.prazo === hoje)],
     ['PRÓXIMAS', tarefas.filter((t) => t.prazo > hoje)],
@@ -62,10 +63,23 @@ export async function avisarEquipe(pool, endereco, enviar, hoje = hojeAqui()) {
       WHERE t.situacao IN ('Aberta', 'Aguardando') AND t.prazo <= $1 AND u.ativo
         AND u.ultimo_aviso IS DISTINCT FROM $1 AND u.email NOT LIKE '%@example.com'
       ORDER BY t.prazo, t.id`, [hoje])
-  const pessoas = [...Map.groupBy(rows, (t) => t.responsavel)]
-  const resultados = await Promise.allSettled(pessoas.map(async ([email, tarefas]) => {
+  const pessoas = Map.groupBy(rows, (t) => t.responsavel)
+  // O que passou a noite sem dono vai para os administradores, que fazem o papel de coordenador.
+  const { rows: semDono } = await pool.query(
+    `SELECT p.nome, t.descricao, t.prazo::text FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id
+      WHERE t.responsavel IS NULL AND t.situacao IN ('Aberta', 'Aguardando')
+        AND (t.criado_em AT TIME ZONE 'America/Sao_Paulo')::date < $1 ORDER BY t.prazo, t.id`, [hoje])
+  const { rows: administradores } = semDono.length ? await pool.query(
+    `SELECT email FROM usuarios WHERE perfil = 'Administrador' AND ativo
+        AND ultimo_aviso IS DISTINCT FROM $1 AND email NOT LIKE '%@example.com'`, [hoje]) : { rows: [] }
+  const coordenam = new Set(administradores.map((u) => u.email))
+  const destinos = [...new Set([...pessoas.keys(), ...coordenam])]
+  const resultados = await Promise.allSettled(destinos.map(async (email) => {
+    const tarefas = pessoas.get(email) ?? []
+    const soltas = coordenam.has(email) ? semDono : []
     const n = tarefas.length
-    await enviar({ to: email, ...montar(tarefas, hoje, endereco, `${n} ${n === 1 ? 'tarefa' : 'tarefas'} para hoje`) })
+    const total = [n && `${n} ${n === 1 ? 'tarefa' : 'tarefas'} para hoje`, soltas.length && `${soltas.length} sem dono`].filter(Boolean).join(' e ')
+    await enviar({ to: email, ...montar(tarefas, hoje, endereco, total, soltas) })
     await pool.query('UPDATE usuarios SET ultimo_aviso = $2 WHERE email = $1', [email, hoje])
   }))
   const falhas = resultados.filter((r) => r.status === 'rejected')

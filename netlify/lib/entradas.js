@@ -6,13 +6,15 @@ import { exigirResponsavel } from './tarefas.js'
 export async function listarEntradas(pool) {
   const { rows } = await pool.query(
     `SELECT e.id, e.recebida_em::text, e.canal, e.conteudo, e.pessoa_id, coalesce(u.nome, t.responsavel) AS responsavel, t.prazo::text,
-            CASE WHEN t.situacao = 'Concluída' THEN 'Respondida' WHEN t.situacao = 'Cancelada' THEN 'Encerrada sem resposta' ELSE 'Aguardando resposta' END AS situacao
+            CASE WHEN t.situacao = 'Concluída' THEN 'Respondida' WHEN t.situacao = 'Cancelada' THEN 'Encerrada sem resposta' 
+                 WHEN t.responsavel IS NULL THEN 'Sem dono' ELSE 'Aguardando resposta' END AS situacao
        FROM entradas e JOIN tarefas t ON t.entrada_id = e.id LEFT JOIN usuarios u ON u.email = t.responsavel
       ORDER BY e.recebida_em DESC, e.id DESC`)
   return rows
 }
 
 // Contato novo, entrada e tarefa de responder: ou grava tudo, ou não grava nada.
+// Sem responsável escolhido, a tarefa fica sem dono.
 export async function criarEntrada(pool, usuario, entrada) {
   const { dados, erros } = validarEntrada(entrada, hojeAqui())
   if (erros) return invalido(erros)
@@ -33,7 +35,7 @@ export async function criarEntrada(pool, usuario, entrada) {
       const { rowCount } = await con.query('SELECT 1 FROM pessoas WHERE id = $1 FOR SHARE', [pessoa])
       if (!rowCount) throw new Desistir(invalido({ pessoa_id: 'Esta ficha já foi excluída.' }))
     }
-    await exigirResponsavel(con, dados.responsavel)
+    if (dados.responsavel) await exigirResponsavel(con, dados.responsavel)
     const { rows: [e] } = await con.query(
       'INSERT INTO entradas (envio, recebida_em, canal, conteudo, pessoa_id, autor) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
       [dados.envio, dados.recebida_em, dados.canal, dados.conteudo, pessoa, usuario])

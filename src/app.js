@@ -11,6 +11,8 @@ import { montarUsuarios, mostrarUsuarios } from './usuarios.js'
 let convite = null
 let recuperando = false
 
+// As telas do dia a dia ficam no menu; as outras, sob o botão Mais.
+const PRINCIPAIS = ['fila', 'entradas', 'pessoas', 'doacoes']
 const TELAS = [['fila', 'Minha fila'], ['entradas', 'Entradas'], ...Object.entries(ENTIDADES).map(([e, d]) => [e, d.titulo]), ['usuarios', 'Usuários']]
 montarEntradas()
 montarCadastros()
@@ -19,6 +21,9 @@ montarUsuarios()
 function mostrar(tela) {
   for (const id of ['carregando', 'acesso']) $(id).hidden = id !== tela
   let dentro = false
+  $('mais').open = false
+  $('mais-nome').textContent = TELAS.find(([nome]) => nome === tela && !PRINCIPAIS.includes(nome))?.[1] ?? 'Mais'
+  $('mais').dataset.atual = $('mais-nome').textContent !== 'Mais'
   for (const [nome] of TELAS) {
     const atual = nome === tela
     dentro ||= atual
@@ -29,9 +34,17 @@ function mostrar(tela) {
 }
 
 for (const [nome, titulo] of TELAS) {
-  if (nome !== 'fila') $('registrar').before(el('button', titulo, { id: `ir-${nome}`, type: 'button' }))
-  $(`ir-${nome}`).addEventListener('click', () => mostrar(nome))
+  const botao = nome === 'fila' ? $('ir-fila') : el('button', titulo, { id: `ir-${nome}`, type: 'button' })
+  if (!PRINCIPAIS.includes(nome)) $('mais-lista').append(botao)
+  else if (nome !== 'fila') $('mais').before(botao)
+  botao.addEventListener('click', () => mostrar(nome))
 }
+document.addEventListener('click', ({ target }) => { if (!target.closest('#mais')) $('mais').open = false })
+$('mais').addEventListener('keydown', ({ key }) => {
+  if (key !== 'Escape') return
+  $('mais').open = false
+  $('mais').querySelector('summary').focus()
+})
 
 montarAjuda()
 

@@ -86,10 +86,12 @@ export function abrirMudanca(t) {
   formMudar.reset()
   mostrarErros(formMudar)
   mensagem(formMudar.querySelector('.erro-geral'))
+  $('mudar-titulo').textContent = t.responsavel ? 'Adiar ou transferir' : 'Atribuir a alguém'
   $('mudar-tarefa').textContent = `${t.nome}: ${t.descricao}`
   $('mudar-original').textContent = t.prazo === t.prazo_original ? '' : `O prazo original era ${dataBR(t.prazo_original)}.`
-  formMudar.elements.responsavel.replaceChildren(...opcoes(dados.equipe))
-  for (const c of ['situacao', 'prazo', 'responsavel']) formMudar.elements[c].value = t[c]
+  formMudar.elements.motivo.placeholder = t.responsavel ? '' : 'Só para cancelar ou pôr em espera'
+  formMudar.elements.responsavel.replaceChildren(...(t.responsavel ? [] : [el('option', 'Escolha', { value: '' })]), ...opcoes(dados.equipe))
+  for (const c of ['situacao', 'prazo', 'responsavel']) formMudar.elements[c].value = t[c] ?? ''
   $('mudar').showModal()
 }
 

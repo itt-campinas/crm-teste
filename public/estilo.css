@@ -72,6 +72,16 @@ dialog form{display:grid;gap:16px}
 #barra .forte{padding-inline:16px}
 #barra button:not(.forte){padding:8px 0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
 #barra button[aria-current=page]{border-color:var(--vermelho)}
+#mais{position:relative}
+#mais summary{display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 0;border-bottom:3px solid transparent;font-size:.875rem;font-weight:700;cursor:pointer;list-style:none}
+#mais summary::-webkit-details-marker{display:none}
+#mais summary::after{content:"";width:7px;height:7px;margin:-3px 2px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#mais summary:hover{color:var(--vermelho)}
+#mais[data-atual=true] summary{border-color:var(--vermelho)}
+#mais-lista{position:absolute;top:100%;left:0;z-index:2;display:grid;min-width:200px;padding:6px;border:1px solid var(--linha);border-radius:8px;background:#fff}
+#barra #mais-lista button{width:100%;padding:8px 12px;border:0;border-radius:6px;text-align:left}
+#barra #mais-lista button:hover{background:var(--zebra)}
+#barra #mais-lista [aria-current=page]{background:var(--zebra)}
 #registrar{margin:6px 0 6px auto}
 .icone{display:inline-flex;flex:none}
 .icone svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

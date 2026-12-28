@@ -37,6 +37,18 @@ const filtroDe = (c) => ({
   },
 })
 
+// Quem está esfriando: a data do último contato vem das conversas.
+const filtroContato = {
+  rotulo: 'Último contato',
+  opcoes: [['frio', 'Há mais de 6 meses'], [SEM, 'Nunca registrado']],
+  aceita: (r, v) => (v === SEM ? !r.ultimo_contato : Boolean(r.ultimo_contato) && r.ultimo_contato < seisMesesAtras()),
+}
+function seisMesesAtras() {
+  const d = new Date(`${dados.hoje}T00:00:00Z`)
+  d.setUTCMonth(d.getUTCMonth() - 6)
+  return d.toISOString().slice(0, 10)
+}
+
 const mostrar = {}
 export function montarCadastros() {
   for (const [e, def] of Object.entries(ENTIDADES)) {
@@ -47,7 +59,7 @@ export function montarCadastros() {
       aoCriar: () => abrirFicha(e, null),
       abrir: (r) => abrirFicha(e, r),
       colunas: colunas.map((c) => ({ rotulo: c.rotulo, valor: (r) => formatar(c, r[c.nome], r.ocultos?.includes(c.nome)) })),
-      filtros: def.campos.filter((c) => c.filtro).map(filtroDe),
+      filtros: [...def.campos.filter((c) => c.filtro).map(filtroDe), ...(def.calculados ? [filtroContato] : [])],
       textoDe: (r) => def.campos.map((c) => (r[c.nome] === null || c.tipo === 'simnao' ? '' : formatar(c, r[c.nome]))).join(' '),
       resumoExtra: soma && ((lista) => {
         const valores = lista.map((r) => r[soma.nome]).filter((v) => v !== null)
@@ -97,6 +109,7 @@ function controle(c, valor, oculto) {
   } else {
     const tipos = { data: 'date', email: 'email', telefone: 'tel', link: 'url' }
     campo = el('input', undefined, { type: tipos[c.tipo] ?? 'text' })
+    if (c.tipo === 'dia') Object.assign(campo, { type: 'number', min: 1, max: 31 })
     if (c.limite) campo.maxLength = c.limite
     if (c.tipo === 'valor') Object.assign(campo, { inputMode: 'decimal', placeholder: '150,00' })
     if (c.tipo === 'link') campo.placeholder = 'https://'
@@ -133,7 +146,9 @@ function ligados(e, r) {
       li.append(b)
       return li
     }))
-    return [el('h3', `${def.titulo} (${achados.length})`), ol]
+    const valores = outra === 'doacoes' ? achados.map((x) => x.valor).filter((v) => v !== null) : []
+    const soma = valores.length ? `, somando ${reais(valores.reduce((a, b) => a + b, 0))}` : ''
+    return [el('h3', `${def.titulo} (${achados.length})${soma}`), ol]
   })
 }
 
@@ -154,7 +169,7 @@ export async function abrirFicha(e, r) {
   if (e === 'pessoas') {
     const abertas = dados.tarefas.filter((t) => t.pessoa_id === r.id)
     $('ficha-tarefas').replaceChildren(...(abertas.length
-      ? abertas.map((t) => el('li', `${t.descricao}, até ${dataBR(t.prazo)}, com ${t.responsavel === dados.eu ? 'você' : t.responsavel_nome}`))
+      ? abertas.map((t) => el('li', `${t.descricao}, até ${dataBR(t.prazo)}, ${t.responsavel ? `com ${t.responsavel === dados.eu ? 'você' : t.responsavel_nome}` : 'sem dono'}`))
       : [el('li', 'Nenhuma.')]))
   }
   $('ligados').replaceChildren(...ligados(e, r))
@@ -211,7 +226,11 @@ form.addEventListener('submit', async (ev) => {
   mostrarErros(form, erros ?? {})
   if (erros) return
   const [caminho, metodo] = r ? [`${e}/${r.id}`, 'PUT'] : [e, 'POST']
-  if (await gravar(form, $('salvar'), () => api(caminho, { metodo, corpo }))) avisar('Ficha salva.')
+  let resposta
+  if (!await gravar(form, $('salvar'), async () => { resposta = await api(caminho, { metodo, corpo }) })) return
+  if (resposta.agradecimento === 'criada') avisar('Doação registrada. A tarefa de agradecer já está na fila.')
+  else if (resposta.agradecimento) avisar('Doação registrada, mas esta empresa não tem contato em Pessoas. Por isso, a tarefa de agradecer não foi criada.', 'atencao')
+  else avisar('Ficha salva.')
 })
 $('cancelar').addEventListener('click', () => $('ficha').close())
 $('ficha-registrar').addEventListener('click', () => {

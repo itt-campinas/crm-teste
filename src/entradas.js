@@ -6,7 +6,7 @@ import { montarLista } from './lista.js'
 const form = $('form-entrada')
 const campos = form.elements
 const pessoaDe = (r) => dados.pessoas.find((p) => p.id === r.pessoa_id)
-const SITUACOES = ['Aguardando resposta', 'Respondida', 'Encerrada sem resposta']
+const SITUACOES = ['Sem dono', 'Aguardando resposta', 'Respondida', 'Encerrada sem resposta']
 let envio = null
 let mostrar
 
@@ -21,7 +21,7 @@ export function montarEntradas() {
       { rotulo: 'Por onde', valor: (r) => r.canal },
       { rotulo: 'O que disse', valor: (r) => r.conteudo },
       { rotulo: 'Situação', valor: (r) => r.situacao },
-      { rotulo: 'Quem responde', valor: (r) => `${r.responsavel}, até ${dataBR(r.prazo)}` },
+      { rotulo: 'Quem responde', valor: (r) => `${r.responsavel ?? 'Sem dono'}, até ${dataBR(r.prazo)}` },
     ],
     filtros: [
       { rotulo: 'Situação', opcoes: SITUACOES.map((s) => [s, s]), aceita: (r, v) => r.situacao === v },
@@ -44,14 +44,24 @@ function abrirEntrada() {
   envio = crypto.randomUUID()
   campos.pessoa_id.replaceChildren(el('option', 'Contato novo', { value: '' }), ...dados.pessoas.map((p) => el('option', p.nome, { value: p.id })))
   campos.canal.replaceChildren(el('option', 'Escolha', { value: '' }), ...opcoes(CANAIS))
-  campos.responsavel.replaceChildren(...opcoes(dados.equipe))
-  campos.responsavel.value = dados.eu
+  campos.responsavel.replaceChildren(el('option', 'Sem dono, a atribuir', { value: '' }), ...opcoes(dados.equipe))
   campos.recebida_em.value = campos.recebida_em.max = campos.prazo.min = dados.hoje
-  campos.prazo.value = diasUteis(dados.hoje, 2)
+  sugerirPrazo()
   alternarNovo()
   $('entrada').showModal()
 }
-campos.pessoa_id.addEventListener('change', alternarNovo)
+// O prazo conta desde a chegada, e não desde o registro.
+function sugerirPrazo() {
+  const p = diasUteis(campos.recebida_em.value || dados.hoje, 2)
+  campos.prazo.value = p < dados.hoje ? dados.hoje : p
+}
+campos.recebida_em.addEventListener('change', sugerirPrazo)
+campos.pessoa_id.addEventListener('change', () => {
+  alternarNovo()
+  // Quem já cuida da pessoa é o primeiro candidato a responder.
+  const cuida = pessoaDe({ pessoa_id: Number(campos.pessoa_id.value) })?.responsavel
+  campos.responsavel.value = dados.equipe.some((u) => u.email === cuida) ? cuida : ''
+})
 
 form.addEventListener('submit', async (ev) => {
   ev.preventDefault()
@@ -61,7 +71,8 @@ form.addEventListener('submit', async (ev) => {
   mostrarErros(form, erros ?? {})
   if (erros) return
   if (await gravar(form, $('entrada-salvar'), () => api('entradas', { metodo: 'POST', corpo }))) {
-    avisar(`Entrada salva. A tarefa de responder está na fila, até ${dataBR(corpo.prazo)}.`)
+    if (corpo.responsavel) avisar(`Entrada salva. A tarefa de responder está na fila, até ${dataBR(corpo.prazo)}.`)
+    else avisar(`Entrada salva, ainda sem dono. Alguém precisa pegá-la em Minha fila, até ${dataBR(corpo.prazo)}.`, 'atencao')
   }
 })
 $('entrada-cancelar').addEventListener('click', () => $('entrada').close())
