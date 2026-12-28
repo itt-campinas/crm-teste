@@ -10,7 +10,7 @@ h2{font-size:1.35rem;font-weight:800}
 h3{font-size:1rem;font-weight:800}
 :focus-visible{outline:3px solid #000;outline-offset:2px}
 .faixa{background:#000;color:#fff;font-size:.875rem;padding:8px 16px;text-align:center}
-header,#cadastro{max-width:1200px;margin-inline:auto;padding-inline:clamp(16px,4vw,32px)}
+header,#barra,#aviso,#fila,#cadastro{max-width:1200px;margin-inline:auto;padding-inline:clamp(16px,4vw,32px)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-block:18px}
 header img{display:block;height:auto}
 #sessao{display:flex;align-items:center;gap:12px;color:var(--cinza);font-size:.9rem;overflow-wrap:anywhere}
@@ -40,23 +40,44 @@ th{padding:10px 12px;border-bottom:2px solid var(--tinta);font-size:.85rem;text-
 td{padding:4px 12px;border-bottom:1px solid var(--linha);overflow-wrap:anywhere}
 td:nth-child(2),td:nth-child(3),td:nth-child(5){white-space:nowrap}
 tbody tr:hover{background:var(--fundo)}
-td button{min-height:44px;padding:4px 0;border:0;background:none;color:var(--vermelho);text-align:left;text-decoration:underline;text-underline-offset:3px}
-td button:hover{background:none;color:var(--escuro)}
+.ligacao{min-height:44px;padding:4px 0;border:0;background:none;color:var(--vermelho);text-align:left;text-decoration:underline;text-underline-offset:3px}
+.ligacao:hover{background:none;color:var(--escuro)}
 .vazio{padding:32px 12px;color:var(--cinza)}
 dialog{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:clamp(18px,4vw,30px);border:0;border-radius:10px;color:var(--tinta);overflow-y:auto}
 dialog::backdrop{background:rgb(0 0 0/.55)}
 dialog form{display:grid;gap:16px}
 .dupla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .marca{display:flex;align-items:center;gap:10px;font-size:1rem;font-weight:400}
-.marca input{width:22px;min-height:22px;accent-color:var(--vermelho)}
+.marca input{flex:none;width:22px;min-height:22px;accent-color:var(--vermelho)}
 .acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
 #excluir{margin-right:auto}
 .confirma{display:grid;gap:14px;padding:16px;border-radius:8px;background:var(--fundo)}
-#historico{margin-top:24px;padding-top:18px;border-top:1px solid var(--linha)}
-#eventos{display:grid;gap:12px;margin-top:10px;padding:0;list-style:none;font-size:.9rem}
-#eventos p{color:var(--cinza);overflow-wrap:anywhere}
-#eventos strong{overflow-wrap:anywhere}
+#acompanhamento{margin-top:24px;border-top:1px solid var(--linha)}
+#acompanhamento h3{margin-top:4px}
+.eventos{display:grid;gap:12px;margin:8px 0 22px;padding:0;list-style:none;font-size:.9rem;overflow-wrap:anywhere}
+.eventos p{color:var(--cinza)}
+#barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;border-bottom:1px solid var(--linha)}
+#barra button:not(.forte){padding:8px 0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
+#barra button[aria-current=page]{border-color:var(--vermelho)}
+#registrar{margin:6px 0 6px auto}
+#aviso{padding-block:14px 0;font-weight:700}
+#aviso:empty{display:none}
+.linha{display:flex;align-items:center;gap:10px}
+.linha select{width:auto}
+#fila h2{margin-top:18px}
+.tarefas{margin:6px 0 28px;padding:0;list-style:none}
+.tarefas li{display:grid;grid-template-columns:minmax(0,1fr) 11em auto;align-items:center;gap:8px 24px;padding-block:12px;border-bottom:1px solid var(--linha);overflow-wrap:anywhere}
+.detalhe{color:var(--cinza);font-size:.9rem}
+.atraso{color:var(--vermelho);font-weight:700}
+.alerta{padding:10px 14px;border-radius:6px;background:var(--fundo);font-weight:600}
+fieldset{display:grid;gap:8px;margin:0;padding:0;border:0}
+legend{margin-bottom:6px;padding:0;font-size:.875rem;font-weight:600}
+.quadro{gap:16px;padding:16px;border-radius:8px;background:var(--fundo)}
+#concluir-lista{display:grid;gap:8px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:760px){
+  .tarefas li{grid-template-columns:minmax(0,1fr)}
+  .tarefas .acoes{justify-content:flex-start}
   .filtros,.dupla{grid-template-columns:minmax(0,1fr)}
   thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   table,tbody,tr,td{display:block}
