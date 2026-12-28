@@ -1,10 +1,9 @@
 import { hojeAqui, validarMudanca, validarRegistro } from '../../src/dominio.js'
 import { anotar, conflito, Desistir, diferencas, invalido, json, transacao } from './comum.js'
 
-const COLUNAS = 'id, pessoa_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
+const COLUNAS = 'id, pessoa_id, entrada_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
 
-export async function fila(pool, usuario) {
-  await pool.query('INSERT INTO usuarios (email, nome) VALUES ($1, $2) ON CONFLICT DO NOTHING', [usuario, usuario.split('@')[0]])
+export async function fila(pool, usuario, perfil) {
   const [tarefas, equipe] = await Promise.all([
     pool.query(
       `SELECT t.id, t.pessoa_id, p.nome, t.fila, t.descricao, t.responsavel, u.nome AS responsavel_nome,
@@ -13,10 +12,10 @@ export async function fila(pool, usuario) {
         WHERE t.situacao IN ('Aberta', 'Aguardando') ORDER BY t.prazo, t.id`),
     pool.query('SELECT email, nome FROM usuarios WHERE ativo ORDER BY lower(nome)'),
   ])
-  return json({ hoje: hojeAqui(), eu: usuario, equipe: equipe.rows, tarefas: tarefas.rows })
+  return json({ hoje: hojeAqui(), eu: usuario, perfil, equipe: equipe.rows, tarefas: tarefas.rows })
 }
 
-async function exigirResponsavel(con, email) {
+export async function exigirResponsavel(con, email) {
   const { rowCount } = await con.query('SELECT 1 FROM usuarios WHERE email = $1 AND ativo', [email])
   if (!rowCount) throw new Desistir(invalido({ responsavel: 'Escolha alguém da equipe.' }))
 }
@@ -34,12 +33,12 @@ export async function registrar(pool, usuario, entrada) {
   const { dados, erros } = validarRegistro(entrada, hoje)
   if (erros) return invalido(erros)
   return transacao(pool, async (con) => {
-    const { rowCount } = await con.query('SELECT 1 FROM pessoas WHERE id = $1 FOR SHARE', [dados.pessoa_id])
-    if (!rowCount) throw new Desistir(json({ erro: 'Esta ficha já foi excluída.' }, 404))
+    const { rows: [pessoa] } = await con.query('SELECT empresa_id FROM pessoas WHERE id = $1 FOR SHARE', [dados.pessoa_id])
+    if (!pessoa) throw new Desistir(json({ erro: 'Esta ficha já foi excluída.' }, 404))
     const { rows: [conversa] } = await con.query(
-      `INSERT INTO interacoes (envio, pessoa_id, data, canal, resumo, autor) VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO interacoes (envio, pessoa_id, empresa_id, data, canal, resumo, resultado, autor) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (envio) DO NOTHING RETURNING id`,
-      [dados.envio, dados.pessoa_id, dados.data, dados.canal, dados.resumo, usuario])
+      [dados.envio, dados.pessoa_id, pessoa.empresa_id, dados.data, dados.canal, dados.resumo, dados.resultado, usuario])
     if (!conversa) return json({ repetido: true })
 
     for (const { id, versao } of dados.concluir.toSorted((a, b) => a.id - b.id)) {
@@ -47,7 +46,8 @@ export async function registrar(pool, usuario, entrada) {
       await con.query(
         `UPDATE tarefas SET situacao = 'Concluída', conclusao_id = $2, versao = versao + 1, alterado_em = now() WHERE id = $1`,
         [id, conversa.id])
-      await anotar(con, { pessoa: t.pessoa_id, tarefa: id, assunto: t.descricao, acao: 'concluiu', usuario })
+      if (t.entrada_id) await con.query('UPDATE interacoes SET entrada_id = $2 WHERE id = $1 AND entrada_id IS NULL', [conversa.id, t.entrada_id])
+      await anotar(con, { registro: t.pessoa_id, tarefa: id, assunto: t.descricao, acao: 'concluiu', usuario })
     }
     if (dados.proxima) {
       const { descricao, responsavel, prazo, fila: qual } = dados.proxima
@@ -56,7 +56,7 @@ export async function registrar(pool, usuario, entrada) {
         `INSERT INTO tarefas (pessoa_id, origem_id, fila, descricao, responsavel, prazo_original, prazo)
          VALUES ($1, $2, $3, $4, $5, $6, $6) RETURNING id`,
         [dados.pessoa_id, conversa.id, qual, descricao, responsavel, prazo])
-      await anotar(con, { pessoa: dados.pessoa_id, tarefa: nova.id, assunto: descricao, acao: 'criou', usuario })
+      await anotar(con, { registro: dados.pessoa_id, tarefa: nova.id, assunto: descricao, acao: 'criou', usuario })
     }
     return json({ conversa: conversa.id }, 201)
   })
@@ -74,7 +74,7 @@ export async function mudar(pool, usuario, id, entrada) {
       `UPDATE tarefas SET situacao = $2, prazo = $3, responsavel = $4, motivo = $5, versao = versao + 1, alterado_em = now() WHERE id = $1`,
       [id, dados.situacao, dados.prazo, dados.responsavel, dados.motivo])
     await anotar(con, {
-      pessoa: atual.pessoa_id, tarefa: atual.id, assunto: atual.descricao, usuario, mudancas,
+      registro: atual.pessoa_id, tarefa: atual.id, assunto: atual.descricao, usuario, mudancas,
       acao: dados.situacao === 'Cancelada' ? 'cancelou' : 'alterou', motivo: dados.motivo,
     })
     return json({ tarefa: atual.id })
