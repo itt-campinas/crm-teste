@@ -1,5 +1,7 @@
 # Restaurar o CRM do ITT a partir da planilha
 
+**Versão 1.0, de 28/12/2026 às 15h20.**
+
 Este roteiro foi escrito para uma IA que nunca viu este projeto e vai ajudar uma pessoa sem conhecimento técnico. Ele basta sozinho.
 
 ## O que é
