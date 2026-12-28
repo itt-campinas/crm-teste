@@ -37,6 +37,20 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 - A faixa de ambiente de teste e a nota nos e-mails somem sozinhas depois da carga.
 - A Netlify também copia o banco todos os dias. Para recuperar: Data & Storage, Database, Backups, Restore.
 
+### Restaurar a partir da planilha
+
+É o último recurso, para quando o Restore não resolve. O CRM não tem esse botão de propósito: um arquivo velho apagaria dados novos com um clique. O programa fica em `ferramentas/` e não faz parte do aplicativo publicado.
+
+```
+npm install
+DATABASE_URL="endereço do banco" node ferramentas/restaurar.js copia.xlsx
+DATABASE_URL="endereço do banco" node ferramentas/restaurar.js copia.xlsx --substituir
+```
+
+A primeira forma ensaia, confere tudo e não muda nada. A segunda **apaga o que está no banco** e grava a planilha, ou não muda nada se algo falhar. Num Postgres vazio, cria também as tabelas. O endereço do banco aparece no painel da Netlify, em Database; é um segredo, e não vai para conversa nem para arquivo.
+
+A planilha traz os usuários e os perfis, mas não as senhas, que ficam só no login da Netlify. `testes/restaurar.test.js` faz o caminho inteiro a cada `npm test`: apaga tudo, restaura e compara.
+
 ## Perfis
 
 | Perfil | O que pode |
