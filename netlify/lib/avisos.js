@@ -14,13 +14,14 @@ export async function enviarPeloGmail(mensagem) {
   }).sendMail({ from: { name: 'CRM do ITT (teste)', address: user }, ...mensagem })
 }
 
-export function montar(tarefas, hoje, endereco) {
+const contar = (n) => `${n} ${n === 1 ? 'tarefa aberta' : 'tarefas abertas'}`
+
+export function montar(tarefas, hoje, endereco, total = contar(tarefas.length)) {
   const grupos = [
     ['VENCIDAS', tarefas.filter((t) => t.prazo < hoje)],
     ['PARA HOJE', tarefas.filter((t) => t.prazo === hoje)],
     ['PRÓXIMAS', tarefas.filter((t) => t.prazo > hoje)],
   ].filter(([, lista]) => lista.length)
-  const total = `${tarefas.length} ${tarefas.length === 1 ? 'tarefa aberta' : 'tarefas abertas'}`
   return {
     subject: `CRM do ITT: ${total}`,
     text: [
@@ -33,6 +34,8 @@ export function montar(tarefas, hoje, endereco) {
   }
 }
 
+const relatar = (erro) => console.error('Falha no envio do aviso:', erro.code ?? erro.message, erro.responseCode ?? '')
+
 // O aviso vai só para quem pediu, com as próprias tarefas. Se falhar, nada muda na fila.
 export async function avisarMe(pool, usuario, endereco, enviar) {
   const { rows } = await pool.query(
@@ -42,10 +45,30 @@ export async function avisarMe(pool, usuario, endereco, enviar) {
   try {
     await enviar({ to: usuario, ...montar(rows, hojeAqui(), endereco) })
   } catch (erro) {
-    console.error('Falha no envio do aviso:', erro.code ?? erro.message, erro.responseCode ?? '')
+    relatar(erro)
     if (erro.semConta) return json({ erro: 'O envio de e-mail ainda não foi configurado.' }, 503)
     const motivo = erro.code === 'EAUTH' ? 'O Gmail recusou a conta ou a senha de app.' : 'O serviço de e-mail não respondeu.'
     return json({ erro: `O aviso não foi enviado. ${motivo} As tarefas continuam na fila.` }, 502)
   }
   return json({ para: usuario })
+}
+
+// Aviso da manhã: cada pessoa recebe uma só mensagem, com o que venceu ou vence hoje. Sem tarefa, sem mensagem.
+// O dia só é marcado depois do envio: se falhar, a próxima execução tenta de novo.
+export async function avisarEquipe(pool, endereco, enviar, hoje = hojeAqui()) {
+  const { rows } = await pool.query(
+    `SELECT t.responsavel, p.nome, t.descricao, t.prazo::text
+       FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id JOIN usuarios u ON u.email = t.responsavel
+      WHERE t.situacao IN ('Aberta', 'Aguardando') AND t.prazo <= $1 AND u.ativo
+        AND u.ultimo_aviso IS DISTINCT FROM $1 AND u.email NOT LIKE '%@example.com'
+      ORDER BY t.prazo, t.id`, [hoje])
+  const pessoas = [...Map.groupBy(rows, (t) => t.responsavel)]
+  const resultados = await Promise.allSettled(pessoas.map(async ([email, tarefas]) => {
+    const n = tarefas.length
+    await enviar({ to: email, ...montar(tarefas, hoje, endereco, `${n} ${n === 1 ? 'tarefa' : 'tarefas'} para hoje`) })
+    await pool.query('UPDATE usuarios SET ultimo_aviso = $2 WHERE email = $1', [email, hoje])
+  }))
+  const falhas = resultados.filter((r) => r.status === 'rejected')
+  for (const { reason } of falhas) relatar(reason)
+  return { enviados: resultados.length - falhas.length, falhas: falhas.length }
 }
