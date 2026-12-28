@@ -93,10 +93,14 @@ export function validarEntrada(entrada, hoje) {
   return { dados, erros: ouNulo(erros) }
 }
 
-export function validarUsuario(entrada) {
+// Só contas do ITT podem ser cadastradas. Quem já estava cadastrado com outro domínio continua valendo.
+export const DOMINIO = 'institutotadao-itt.org.br'
+
+export function validarUsuario(entrada, novo) {
   const erros = {}
   const dados = { email: texto(entrada?.email).toLowerCase(), nome: texto(entrada?.nome), perfil: entrada?.perfil, ativo: entrada?.ativo !== false }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email) || dados.email.length > 200) erros.email = 'Confira o e-mail: falta o @ ou o domínio.'
+  else if (novo && dados.email.split('@')[1] !== DOMINIO) erros.email = `Use um e-mail do ITT, terminado em @${DOMINIO}.`
   if (!dados.nome) erros.nome = 'Informe o nome.'
   else if ([...dados.nome].length > 120) erros.nome = 'Use no máximo 120 caracteres.'
   if (!PERFIS.includes(dados.perfil)) erros.perfil = 'Escolha o perfil.'

@@ -31,7 +31,7 @@ Aplicativo experimental de relacionamento do Instituto Tadao Takahashi. **Só co
 | Captação | Vê e altera tudo |
 | Administrador | O mesmo, e ainda exclui fichas e cuida dos usuários |
 
-O corte é feito no servidor (`netlify/lib/cadastros.js`): o dado restrito não chega à tela de quem não pode vê-lo. Para restringir outro campo, marque-o com `restrito: true` em `src/entidades.js`. Só entra quem está em Usuários, ativo.
+O corte é feito no servidor (`netlify/lib/cadastros.js`): o dado restrito não chega à tela de quem não pode vê-lo. Para restringir outro campo, marque-o com `restrito: true` em `src/entidades.js`. Só entra quem está em Usuários, ativo, e só contas `@institutotadao-itt.org.br` podem ser cadastradas (`DOMINIO`, em `src/dominio.js`).
 
 ## Padrão das listagens
 

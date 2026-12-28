@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
 import { responder } from '../netlify/lib/rotas.js'
-import { diasUteis, hojeAqui } from '../src/dominio.js'
+import { diasUteis, DOMINIO, hojeAqui } from '../src/dominio.js'
 import { ENTIDADES, lerValor, normalizarCnpj, normalizarCpf, validarFicha } from '../src/entidades.js'
 import { pool, recriarBanco } from './apoio.js'
 
-const [ADM, CAP, EQ] = ['adm@itt.test', 'cap@itt.test', 'eq@itt.test']
+const [ADM, CAP, EQ] = ['adm', 'cap', 'eq'].map((n) => `${n}@${DOMINIO}`)
 const CPF = '111.444.777-35'
 const hoje = hojeAqui()
 let acessos
@@ -53,8 +53,20 @@ test('usuários: só o administrador cuida deles, e nunca falta um', async () =>
 
 test('usuários: se o login não puder ser aberto, nada é gravado', async () => {
   const falhar = async () => { throw new Error('fora do ar') }
-  await assert.rejects(chamar(ADM, 'POST', 'usuarios', { email: 'n@itt.test', nome: 'N', perfil: 'Equipe' }, falhar))
-  assert.equal((await pool.query("SELECT 1 FROM usuarios WHERE email = 'n@itt.test'")).rowCount, 0)
+  const antes = await total('usuarios')
+  assert.equal((await chamar(ADM, 'POST', 'usuarios', { email: `n@${DOMINIO}`, nome: 'N', perfil: 'Equipe' }, falhar)).status, 502)
+  assert.equal(await total('usuarios'), antes)
+})
+
+test('usuários: só contas do ITT são cadastradas', async () => {
+  const antes = acessos.length
+  for (const email of ['x@gmail.com', `x@sub.${DOMINIO}`, `x@${DOMINIO}.com`, `x@falso${DOMINIO}`, `x@${DOMINIO}@gmail.com`]) {
+    const r = await chamar(ADM, 'POST', 'usuarios', { email, nome: 'X', perfil: 'Equipe' })
+    assert.deepEqual([r.status, Object.keys(r.erros)], [422, ['email']], email)
+  }
+  assert.equal(acessos.length, antes)
+  await pool.query("INSERT INTO usuarios (email, nome) VALUES ('antigo@gmail.com', 'Antigo')")
+  assert.equal((await chamar(ADM, 'PUT', 'usuarios', { email: 'antigo@gmail.com', nome: 'Antigo', perfil: 'Equipe', ativo: false })).status, 200)
 })
 
 test('perfis: a Equipe não recebe CPF nem valor, em lugar nenhum', async () => {

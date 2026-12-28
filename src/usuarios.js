@@ -1,5 +1,5 @@
 import { $, api, dados, gravar, mostrarErros, opcoes } from './comum.js'
-import { PERFIS, validarUsuario } from './dominio.js'
+import { DOMINIO, PERFIS, validarUsuario } from './dominio.js'
 import { montarLista } from './lista.js'
 
 const EXPLICA = {
@@ -39,6 +39,7 @@ function abrir(u) {
   $('usuario-titulo').textContent = u ? u.nome : 'Novo usuário'
   campos.email.value = u?.email ?? ''
   campos.email.readOnly = Boolean(u)
+  campos.email.placeholder = `nome@${DOMINIO}`
   campos.nome.value = u?.nome ?? ''
   campos.perfil.value = u?.perfil ?? 'Equipe'
   campos.ativo.checked = u?.ativo ?? true
@@ -52,10 +53,10 @@ campos.perfil.addEventListener('change', explicar)
 form.addEventListener('submit', async (ev) => {
   ev.preventDefault()
   const corpo = { email: campos.email.value, nome: campos.nome.value, perfil: campos.perfil.value, ativo: campos.ativo.checked }
-  const { erros } = validarUsuario(corpo)
+  const novo = !aberto
+  const { erros } = validarUsuario(corpo, novo)
   mostrarErros(form, erros ?? {})
   if (erros) return
-  const novo = !aberto
   if (await gravar(form, $('usuario-salvar'), () => api('usuarios', { metodo: novo ? 'POST' : 'PUT', corpo }))) {
     $('aviso').textContent = novo
       ? `Usuário cadastrado. Avise a pessoa: ela entra com o Google, usando ${corpo.email.trim().toLowerCase()}, ou cria uma senha em “Esqueci a senha”.`
