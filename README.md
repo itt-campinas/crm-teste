@@ -1,5 +1,7 @@
 # CRM do ITT (teste)
 
+**Versão 1.0, de 28/12/2026 às 15h20.**
+
 Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **nunca** contém dados reais.
 
 | Parte | Onde |
@@ -103,6 +105,8 @@ Antes de publicar, procure no repositório e nos documentos o nome do que mudou.
 ## Onde ficam os documentos
 
 Nenhum documento fica em um lugar só. Edita-se a versão oficial, e a cópia em PDF, com o mesmo nome, é trocada ao fim de cada sessão de trabalho em que ela mudar.
+
+Todo documento traz no alto a **versão, a data e a hora**. Quem muda o documento muda esse rótulo. Se o rótulo da cópia for igual ao da oficial, as duas estão sincronizadas; se for diferente, vale a oficial. Correção ou acréscimo pequeno muda o número depois do ponto; mudança grande, o primeiro.
 
 | Documento | Versão oficial | Cópia |
 |---|---|---|
