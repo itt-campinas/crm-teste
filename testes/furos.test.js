@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
-import { ronda, verificarMensais } from '../netlify/lib/automaticas.js'
+import { aposDoacao, ronda, verificarMensais } from '../netlify/lib/automaticas.js'
 import { responder } from '../netlify/lib/rotas.js'
 import { hojeAqui } from '../src/dominio.js'
 import { pool, recriarBanco } from './apoio.js'
@@ -81,4 +81,35 @@ test('doação: mudar outro campo não reabre a tarefa que alguém cancelou', as
   await chamar('PUT', `tarefas/${t.id}`, { versao: t.versao, situacao: 'Cancelada', prazo: hoje, responsavel: ADM, motivo: 'Pediu anonimato' })
   await mudarDoacao(id, { descricao: 'Pix' })
   assert.deepEqual([(await tarefa(id)).situacao, (await tarefa(id)).motivo], ['Cancelada', 'Pediu anonimato'])
+})
+
+// A rotina das 8h passa no mesmo instante em que alguém está gravando. O que ela leu antes pode já ter mudado.
+async function aoMesmoTempo(gravar, rotina) {
+  const con = await pool.connect()
+  try {
+    await con.query('BEGIN')
+    await gravar(con)
+    const passando = rotina()
+    await new Promise((ok) => setTimeout(ok, 300))
+    await con.query('COMMIT')
+    return await passando
+  } finally {
+    con.release()
+  }
+}
+
+test('ao mesmo tempo: a doação mensal chega enquanto a rotina passa, e nenhuma pergunta é criada', async () => {
+  const { rows: [p] } = await pool.query("INSERT INTO pessoas (nome, mensal_dia, mensal_desde) VALUES ('Mensalista', 1, '2020-01-01') RETURNING id")
+  await aoMesmoTempo(async (con) => {
+    const { rows: [d] } = await con.query("INSERT INTO doacoes (recebida_em, tipo, pessoa_id) VALUES ($1, 'Financeira', $2) RETURNING id, pessoa_id, tipo, recebida_em::text", [hoje, p.id])
+    await aposDoacao(con, ADM, d)
+  }, () => verificarMensais(pool))
+  const { rows } = await pool.query('SELECT fila FROM tarefas WHERE pessoa_id = $1', [p.id])
+  assert.deepEqual(rows, [{ fila: 'Agradecer' }])
+})
+
+test('ao mesmo tempo: a doação é marcada como agradecida enquanto a rotina passa, e nenhuma tarefa é criada', async () => {
+  const { rows: [d] } = await pool.query("INSERT INTO doacoes (recebida_em, tipo, pessoa_id) VALUES ($1, 'Material', $2) RETURNING id", [hoje, davi])
+  await aoMesmoTempo((con) => con.query('UPDATE doacoes SET agradecida = true WHERE id = $1', [d.id]), () => ronda(pool))
+  assert.equal(await tarefa(d.id), undefined)
 })

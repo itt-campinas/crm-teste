@@ -40,7 +40,7 @@ const AJUDA = {
     titulo: 'Doações',
     icone: '<path d="M12 20.5 4.2 12.7a4.8 4.8 0 0 1 6.8-6.8l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8z"/>',
     textos: [
-      'Registra cada doação, em dinheiro, material, serviço ou equipamento, sempre ligada a quem doou. Cadastre assim que ela chegar: o CRM cria sozinho a tarefa de agradecer, e concluí-la já marca a doação como agradecida. Doações com mais de 30 dias não geram essa tarefa.',
+      'Registra cada doação, em dinheiro, material, serviço ou equipamento, sempre ligada a quem doou. Cadastre assim que ela chegar: o CRM cria sozinho a tarefa de agradecer, que vai para quem cuida dessa pessoa ou, se não houver ninguém, fica sem dono. Concluí-la já marca a doação como agradecida. Doações com mais de 30 dias não geram essa tarefa.',
       'Para ver quem ainda falta agradecer, use o filtro “Agradecida?”. A lista soma os valores do que estiver filtrado, mas só os perfis Captação e Administrador os veem.',
     ],
   },

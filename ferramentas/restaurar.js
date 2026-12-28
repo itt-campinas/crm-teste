@@ -15,7 +15,7 @@ import { TABELAS } from '../netlify/lib/copia.js'
 import { lerPlanilha } from './ler-planilha.js'
 
 // Primeiro o que é apontado, depois o que aponta.
-const ORDEM = ['usuarios', 'empresas', 'pessoas', 'projetos', 'eventos', 'doacoes', 'documentos', 'entradas', 'interacoes', 'tarefas', 'historico']
+export const ORDEM = ['usuarios', 'empresas', 'pessoas', 'projetos', 'eventos', 'doacoes', 'documentos', 'entradas', 'interacoes', 'tarefas', 'historico']
 const LIMITE_DA_CELULA = 32767
 const abaDe = (t) => (t === 'interacoes' ? 'conversas' : t)
 

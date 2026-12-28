@@ -21,6 +21,9 @@ async function criarTarefa(con, usuario, { pessoa, fila, descricao, prazo, doaca
   return Boolean(t)
 }
 
+// Uma gravação por vez sobre a mesma pessoa: sem isso, a rotina das 8h e alguém registrando a doação não se enxergam.
+const segurar = (con, pessoa) => con.query('SELECT 1 FROM pessoas WHERE id = $1 FOR NO KEY UPDATE', [pessoa])
+
 async function encerrar(con, usuario, condicao, valores, motivo) {
   const { rows } = await con.query(
     `UPDATE tarefas SET situacao = 'Cancelada', motivo = $1, versao = versao + 1, alterado_em = now()
@@ -44,6 +47,7 @@ async function mudarTarefa(con, usuario, t, mudancas) {
 export async function aposDoacao(con, usuario, d, antes = null) {
   const hoje = hojeAqui()
   if (d.pessoa_id && d.tipo === 'Financeira') {
+    await segurar(con, d.pessoa_id)
     await encerrar(con, usuario, 'pessoa_id = $2 AND $3::date >= mensal_de - 10', [d.pessoa_id, d.recebida_em], CHEGOU)
   }
   if (d.agradecida) {
@@ -101,6 +105,7 @@ export async function verificarMensais(pool, hoje = hojeAqui()) {
     const vencimento = ultimoVencimento(pessoa.mensal_dia, hoje)
     if (vencimento < pessoa.mensal_desde) continue
     await transacao(pool, async (con) => {
+      await segurar(con, pessoa.id)
       const { rowCount } = await con.query(
         "SELECT 1 FROM doacoes WHERE pessoa_id = $1 AND tipo = 'Financeira' AND recebida_em >= $2::date - 10 LIMIT 1", [pessoa.id, vencimento])
       if (rowCount) return
@@ -125,10 +130,16 @@ export async function verificarMensais(pool, hoje = hojeAqui()) {
 // Doação recente, não agradecida e sem tarefa: a empresa pode ter ganhado um contato depois.
 export async function verificarAgradecimentos(pool, hoje = hojeAqui()) {
   const { rows } = await pool.query(
-    `SELECT d.id, d.pessoa_id, d.empresa_id, d.tipo, d.agradecida, d.recebida_em::text FROM doacoes d
+    `SELECT d.id FROM doacoes d
       WHERE d.agradecida IS NOT TRUE AND d.recebida_em >= $1 AND NOT EXISTS (SELECT 1 FROM tarefas t WHERE t.doacao_id = d.id)`, [somarDias(hoje, -30)])
   let criadas = 0
-  for (const d of rows) criadas += await transacao(pool, async (con) => (await aposDoacao(con, ROTINA, d)) === 'criada')
+  for (const { id } of rows) {
+    criadas += await transacao(pool, async (con) => {
+      // Lida de novo aqui: alguém pode tê-la mudado depois da consulta acima.
+      const { rows: [d] } = await con.query('SELECT id, pessoa_id, empresa_id, tipo, agradecida, recebida_em::text FROM doacoes WHERE id = $1 FOR UPDATE', [id])
+      return d ? (await aposDoacao(con, ROTINA, d)) === 'criada' : false
+    })
+  }
   return criadas
 }
 

@@ -237,7 +237,11 @@ form.addEventListener('submit', async (ev) => {
   const [caminho, metodo] = r ? [`${e}/${r.id}`, 'PUT'] : [e, 'POST']
   let resposta
   if (!await gravar(form, $('salvar'), async () => { resposta = await api(caminho, { metodo, corpo }) })) return
-  if (resposta.agradecimento === 'criada') avisar('Doação salva. A tarefa de agradecer já está na fila.')
+  if (resposta.agradecimento === 'criada') {
+    const t = dados.tarefas.find((x) => x.doacao_id === resposta.ficha.id)
+    if (t?.responsavel) avisar(`Doação salva. A tarefa de agradecer está com ${t.responsavel === dados.eu ? 'você' : `${t.responsavel_nome}, que cuida de ${t.nome}`}.`)
+    else avisar('Doação salva. A tarefa de agradecer está sem dono, em Minha fila, à espera de alguém.', 'atencao')
+  }
   else if (resposta.agradecimento) avisar('Doação salva, mas esta empresa não tem contato em Pessoas. Por isso, não há tarefa de agradecer. Cadastre o contato, e o CRM cria a tarefa na manhã seguinte.', 'atencao')
   else avisar('Ficha salva.')
 })
