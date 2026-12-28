@@ -1,10 +1,9 @@
 // Regras usadas tanto pela tela quanto pelo servidor.
-export const PAPEIS = ['Lead', 'Doador', 'Voluntário', 'Associado', 'Diretoria']
-export const SITUACOES = ['Em prospecção', 'Ativo', 'Inativo', 'Encerrado']
-export const CAMPOS = ['nome', 'email', 'telefone', 'papel', 'situacao', 'pode_contatar', 'observacoes']
 export const CANAIS = ['WhatsApp', 'Telefone', 'E-mail', 'Presencial', 'Outro']
+export const PERFIS = ['Equipe', 'Captação', 'Administrador']
 export const FILAS = ['Responder entradas', 'Agradecer', 'Primeiro contato', 'Retorno aguardado', 'Completar cadastro']
 
+const ENVIO = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const texto = (valor) => (typeof valor === 'string' ? valor.trim() : '')
 const ouNulo = (erros) => (Object.keys(erros).length ? erros : null)
 
@@ -17,24 +16,6 @@ export function dataValida(valor) {
 // Data de hoje em Campinas, no formato AAAA-MM-DD.
 export const hojeAqui = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 
-export function validar(entrada) {
-  const dados = {}
-  const erros = {}
-  for (const [campo, limite] of Object.entries({ nome: 120, email: 200, telefone: 30, observacoes: 2000 })) {
-    const valor = texto(entrada?.[campo])
-    if ([...valor].length > limite) erros[campo] = `Use no máximo ${limite} caracteres.`
-    dados[campo] = valor || null
-  }
-  if (!dados.nome) erros.nome = 'Informe o nome.'
-  if (dados.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) erros.email = 'Confira o e-mail: falta o @ ou o domínio.'
-  dados.papel = entrada?.papel
-  if (!PAPEIS.includes(dados.papel)) erros.papel = 'Escolha um papel da lista.'
-  dados.situacao = entrada?.situacao
-  if (!SITUACOES.includes(dados.situacao)) erros.situacao = 'Escolha uma situação da lista.'
-  dados.pode_contatar = entrada?.pode_contatar === true
-  return { dados, erros: ouNulo(erros) }
-}
-
 // Registro rápido: a conversa, as tarefas que ela conclui e o próximo passo.
 export function validarRegistro(entrada, hoje) {
   const erros = {}
@@ -44,16 +25,18 @@ export function validarRegistro(entrada, hoje) {
     canal: entrada?.canal,
     data: entrada?.data,
     resumo: texto(entrada?.resumo),
+    resultado: texto(entrada?.resultado) || null,
     concluir: Array.isArray(entrada?.concluir) ? entrada.concluir.map((t) => ({ id: Number(t?.id), versao: Number(t?.versao) })) : [],
     proxima: null,
   }
-  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(dados.envio ?? '')) erros.envio = 'Envio sem identificação.'
+  if (!ENVIO.test(dados.envio ?? '')) erros.envio = 'Envio sem identificação.'
   if (!Number.isInteger(dados.pessoa_id) || dados.pessoa_id < 1) erros.pessoa_id = 'Escolha a pessoa.'
   if (!CANAIS.includes(dados.canal)) erros.canal = 'Escolha por onde foi a conversa.'
   if (!dataValida(dados.data)) erros.data = 'Informe a data da conversa.'
   else if (dados.data > hoje) erros.data = 'A conversa não pode ser no futuro.'
   if (!dados.resumo) erros.resumo = 'Escreva em uma frase o que foi conversado.'
   else if ([...dados.resumo].length > 2000) erros.resumo = 'Use no máximo 2000 caracteres.'
+  if (dados.resultado && [...dados.resultado].length > 300) erros.resultado = 'Use no máximo 300 caracteres.'
   if (dados.concluir.some((t) => !Number.isInteger(t.id) || !Number.isInteger(t.versao))) erros.concluir = 'Tarefa inválida.'
   if (entrada?.pendencia === 'sim') {
     const p = entrada.proxima ?? {}
@@ -80,4 +63,52 @@ export function validarMudanca(entrada, hoje, atual) {
   if (!dados.motivo) erros.motivo = 'Diga o motivo. Ele fica no histórico.'
   else if ([...dados.motivo].length > 500) erros.motivo = 'Use no máximo 500 caracteres.'
   return { dados, erros: ouNulo(erros) }
+}
+
+// Algo que chegou ao ITT, de alguém já cadastrado ou de um contato novo.
+export function validarEntrada(entrada, hoje) {
+  const erros = {}
+  const nova = entrada?.pessoa_id ? null : {
+    nome: texto(entrada?.nome), email: texto(entrada?.email).toLowerCase() || null, telefone: texto(entrada?.telefone) || null,
+  }
+  const dados = {
+    envio: entrada?.envio, canal: entrada?.canal, recebida_em: entrada?.recebida_em, conteudo: texto(entrada?.conteudo),
+    pessoa_id: nova ? null : Number(entrada.pessoa_id), nova, responsavel: entrada?.responsavel, prazo: entrada?.prazo,
+  }
+  if (!ENVIO.test(dados.envio ?? '')) erros.envio = 'Envio sem identificação.'
+  if (!CANAIS.includes(dados.canal)) erros.canal = 'Escolha por onde chegou.'
+  if (!dataValida(dados.recebida_em)) erros.recebida_em = 'Informe quando chegou.'
+  else if (dados.recebida_em > hoje) erros.recebida_em = 'A data não pode ser no futuro.'
+  if (!dados.conteudo) erros.conteudo = 'Copie ou resuma o que a pessoa escreveu ou disse.'
+  else if ([...dados.conteudo].length > 4000) erros.conteudo = 'Use no máximo 4000 caracteres.'
+  if (nova) {
+    if (!nova.nome) erros.nome = 'Informe o nome do contato.'
+    else if ([...nova.nome].length > 120) erros.nome = 'Use no máximo 120 caracteres.'
+    if (nova.email && (nova.email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nova.email))) erros.email = 'Confira o e-mail: falta o @ ou o domínio.'
+    if (nova.telefone && nova.telefone.length > 30) erros.telefone = 'Use no máximo 30 caracteres.'
+  } else if (!Number.isInteger(dados.pessoa_id) || dados.pessoa_id < 1) erros.pessoa_id = 'Escolha a pessoa.'
+  if (typeof dados.responsavel !== 'string' || !dados.responsavel) erros.responsavel = 'Escolha quem vai responder.'
+  if (!dataValida(dados.prazo)) erros.prazo = 'Informe até quando.'
+  else if (dados.prazo < hoje) erros.prazo = 'Escolha hoje ou uma data futura.'
+  return { dados, erros: ouNulo(erros) }
+}
+
+export function validarUsuario(entrada) {
+  const erros = {}
+  const dados = { email: texto(entrada?.email).toLowerCase(), nome: texto(entrada?.nome), perfil: entrada?.perfil, ativo: entrada?.ativo !== false }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email) || dados.email.length > 200) erros.email = 'Confira o e-mail: falta o @ ou o domínio.'
+  if (!dados.nome) erros.nome = 'Informe o nome.'
+  else if ([...dados.nome].length > 120) erros.nome = 'Use no máximo 120 caracteres.'
+  if (!PERFIS.includes(dados.perfil)) erros.perfil = 'Escolha o perfil.'
+  return { dados, erros: ouNulo(erros) }
+}
+
+// Dois dias úteis adiante, o prazo sugerido para responder uma entrada. Não considera feriados.
+export function diasUteis(hoje, n) {
+  const d = new Date(`${hoje}T00:00:00Z`)
+  while (n > 0) {
+    d.setUTCDate(d.getUTCDate() + 1)
+    if (d.getUTCDay() % 6) n--
+  }
+  return d.toISOString().slice(0, 10)
 }
