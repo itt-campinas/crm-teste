@@ -1,4 +1,5 @@
 import { acceptInvite, getUser, handleAuthCallback, login, logout, oauthLogin, requestPasswordRecovery, updateUser } from '@netlify/identity'
+import { montarAjuda } from './ajuda.js'
 import { montarCadastros, mostrarCadastros } from './cadastros.js'
 import { $, carregar, dados, el, esvaziar, quandoPerderSessao } from './comum.js'
 import { ENTIDADES } from './entidades.js'
@@ -34,6 +35,8 @@ for (const [nome, titulo] of TELAS) {
     mostrar(nome)
   })
 }
+
+montarAjuda()
 
 document.addEventListener('dados', () => {
   $('ir-usuarios').hidden = dados.perfil !== 'Administrador'
