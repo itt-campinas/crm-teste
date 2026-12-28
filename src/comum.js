@@ -3,7 +3,7 @@ export const $ = (id) => document.getElementById(id)
 // Dados carregados do servidor, compartilhados pelas telas.
 const VAZIO = {
   pessoas: [], empresas: [], doacoes: [], projetos: [], eventos: [], documentos: [],
-  entradas: [], tarefas: [], equipe: [], usuarios: [], hoje: '', eu: '', perfil: '',
+  entradas: [], tarefas: [], equipe: [], usuarios: [], hoje: '', eu: '', perfil: '', ficticios: false,
 }
 export const dados = { ...VAZIO }
 export const esvaziar = () => Object.assign(dados, VAZIO)
@@ -20,7 +20,7 @@ export const dataBR = (iso) => iso.split('-').reverse().join('/')
 let aoPerderSessao = () => {}
 export const quandoPerderSessao = (f) => { aoPerderSessao = f }
 
-export async function api(caminho, { metodo = 'GET', corpo } = {}) {
+export async function api(caminho, { metodo = 'GET', corpo, arquivo = false } = {}) {
   let r
   try {
     r = await fetch(`/api/${caminho}`, {
@@ -31,6 +31,7 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
   } catch {
     throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')
   }
+  if (r.ok && arquivo) return r.blob()
   const resposta = await r.json().catch(() => ({}))
   if (r.status === 401) {
     for (const d of document.querySelectorAll('dialog[open]')) d.close()

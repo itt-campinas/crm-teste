@@ -5,6 +5,10 @@ export const invalido = (erros) => json({ erro: 'Confira os campos.', erros }, 4
 export const conflito = (oque) =>
   json({ erro: `Outra pessoa alterou ${oque} enquanto a tela estava aberta. Feche, abra de novo e refaça a mudança.` }, 409)
 
+// Enquanto não houver a carga do Airtable, tudo no banco é exemplo fictício.
+export const soExemplos = async (pool) =>
+  !(await pool.query('SELECT 1 FROM pessoas WHERE codigo_origem IS NOT NULL LIMIT 1')).rowCount
+
 // Interrompe a transação e desfaz tudo, devolvendo a resposta indicada.
 export class Desistir extends Error {
   constructor(resposta) {

@@ -1,18 +1,19 @@
 import { hojeAqui, validarMudanca, validarRegistro } from '../../src/dominio.js'
-import { anotar, conflito, Desistir, diferencas, invalido, json, transacao } from './comum.js'
+import { anotar, conflito, Desistir, diferencas, invalido, json, soExemplos, transacao } from './comum.js'
 
 const COLUNAS = 'id, pessoa_id, entrada_id, doacao_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
 
 export async function fila(pool, usuario, perfil) {
-  const [tarefas, equipe] = await Promise.all([
+  const [tarefas, equipe, ficticios] = await Promise.all([
     pool.query(
       `SELECT t.id, t.pessoa_id, p.nome, t.fila, t.descricao, t.responsavel, u.nome AS responsavel_nome,
               t.prazo::text, t.prazo_original::text, t.situacao, t.motivo, t.versao
          FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id LEFT JOIN usuarios u ON u.email = t.responsavel
         WHERE t.situacao IN ('Aberta', 'Aguardando') ORDER BY t.prazo, t.id`),
     pool.query('SELECT email, nome FROM usuarios WHERE ativo ORDER BY lower(nome)'),
+    soExemplos(pool),
   ])
-  return json({ hoje: hojeAqui(), eu: usuario, perfil, equipe: equipe.rows, tarefas: tarefas.rows })
+  return json({ hoje: hojeAqui(), eu: usuario, perfil, ficticios, equipe: equipe.rows, tarefas: tarefas.rows })
 }
 
 export async function exigirResponsavel(con, email) {

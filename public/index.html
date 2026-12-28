@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CRM do ITT (teste)</title>
+<title>CRM do ITT</title>
 <link rel="icon" href="img/itt-horizontal.svg">
 <link rel="stylesheet" href="estilo.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<p class="faixa">Ambiente de teste. Todas as pessoas são fictícias.</p>
+<p id="faixa" class="faixa" hidden>Ambiente de teste. Todas as pessoas são fictícias.</p>
 <header>
   <img src="img/itt-horizontal.svg" alt="Instituto Tadao Takahashi" width="170">
   <div id="sessao" hidden><span id="quem"></span><button id="abrir-ajuda" class="leve" type="button">Ajuda</button><button id="sair" class="leve" type="button">Sair</button></div>
@@ -48,6 +48,26 @@
 </main>
 
 <div id="telas"></div>
+
+<main id="tela-base" class="base" hidden>
+  <div class="titulo"><h1>Dados e cópia</h1></div>
+  <section class="quadro">
+    <h2>Cópia dos dados</h2>
+    <p>Baixa uma planilha com tudo o que está no CRM, uma aba para cada cadastro. Ela contém CPF e valores doados: guarde-a na pasta restrita do Drive.</p>
+    <button id="copiar" class="forte" type="button">Baixar cópia dos dados</button>
+  </section>
+  <section id="carga" class="quadro">
+    <h2>Carga dos dados do Airtable</h2>
+    <p>Escolha o arquivo de carga. Nada é gravado antes da sua confirmação.</p>
+    <label>Arquivo de carga (.json)<input id="carga-arquivo" type="file" accept=".json,application/json"></label>
+    <div id="carga-confirma" class="confirma" hidden>
+      <p id="carga-texto"></p>
+      <div class="acoes"><button id="carga-cancelar" type="button">Cancelar</button><button id="carga-fazer" class="perigo" type="button">Apagar os exemplos e carregar</button></div>
+    </div>
+    <ul id="carga-problemas" class="erro"></ul>
+  </section>
+  <p id="carga-feita" class="detalhe" hidden>A carga dos dados do Airtable já foi feita.</p>
+</main>
 
 <dialog id="ficha" aria-labelledby="ficha-titulo">
   <form id="form-ficha" novalidate>

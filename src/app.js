@@ -1,5 +1,6 @@
 import { acceptInvite, getUser, handleAuthCallback, login, logout, oauthLogin, requestPasswordRecovery, updateUser } from '@netlify/identity'
 import { montarAjuda } from './ajuda.js'
+import { mostrarBase } from './base.js'
 import { montarCadastros, mostrarCadastros } from './cadastros.js'
 import { $, carregar, dados, el, esvaziar, mensagem, quandoPerderSessao } from './comum.js'
 import { ENTIDADES } from './entidades.js'
@@ -13,7 +14,7 @@ let recuperando = false
 
 // As telas do dia a dia ficam no menu; as outras, sob o botão Mais.
 const PRINCIPAIS = ['fila', 'entradas', 'pessoas', 'doacoes']
-const TELAS = [['fila', 'Minha fila'], ['entradas', 'Entradas'], ...Object.entries(ENTIDADES).map(([e, d]) => [e, d.titulo]), ['usuarios', 'Usuários']]
+const TELAS = [['fila', 'Minha fila'], ['entradas', 'Entradas'], ...Object.entries(ENTIDADES).map(([e, d]) => [e, d.titulo]), ['usuarios', 'Usuários'], ['base', 'Dados e cópia']]
 montarEntradas()
 montarCadastros()
 montarUsuarios()
@@ -49,11 +50,13 @@ $('mais').addEventListener('keydown', ({ key }) => {
 montarAjuda()
 
 document.addEventListener('dados', () => {
-  $('ir-usuarios').hidden = dados.perfil !== 'Administrador'
+  $('ir-usuarios').hidden = $('ir-base').hidden = dados.perfil !== 'Administrador'
+  $('faixa').hidden = !dados.ficticios
   mostrarFila()
   mostrarEntradas()
   mostrarCadastros()
   mostrarUsuarios()
+  mostrarBase()
 })
 $('registrar').addEventListener('click', () => abrirRegistro())
 
