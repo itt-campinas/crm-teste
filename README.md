@@ -95,9 +95,19 @@ Uma mudança só está pronta quando tudo o que a espelha mudou junto, no mesmo 
 | Lista de opções, como assunto e canal | As telas e os filtros | Opção que o banco não aceita | A migração que a libera |
 | Tela ou texto da tela | | | Ajuda da tela e, se for citada, o `RESTAURAR.md` |
 | Comando ou mensagem da restauração | | | `RESTAURAR.md` |
+| Este LEIA-ME, o `RESTAURAR.md`, o documento do projeto ou o guia | | | A cópia em PDF no Drive do ITT |
 | Limitação nova ou resolvida | | | "O que o CRM não faz, e por quê", no documento do projeto |
 
 Antes de publicar, procure no repositório e nos documentos o nome do que mudou. No pedido de integração, diga o que foi revisto.
+
+## Onde ficam os documentos
+
+Nenhum documento fica em um lugar só. Edita-se a versão oficial, e a cópia em PDF, com o mesmo nome, é trocada ao fim de cada sessão de trabalho em que ela mudar.
+
+| Documento | Versão oficial | Cópia |
+|---|---|---|
+| LEIA-ME e `RESTAURAR.md` | Este repositório | Drive do ITT, pasta do CRM |
+| Documento do projeto e guia dos voluntários | Claude | Drive do ITT, pasta do CRM |
 
 ## Publicação
 
