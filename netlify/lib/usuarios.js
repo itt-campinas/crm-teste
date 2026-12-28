@@ -17,7 +17,7 @@ export async function listarUsuarios(pool, perfil) {
 // Inclui (novo) ou altera um usuário. criarAcesso abre a conta de login no Netlify Identity.
 export async function salvarUsuario(pool, usuario, perfil, entrada, novo, criarAcesso) {
   if (perfil !== 'Administrador') return proibido(SO_ADMINISTRADOR)
-  const { dados, erros } = validarUsuario(entrada)
+  const { dados, erros } = validarUsuario(entrada, novo)
   if (erros) return invalido(erros)
   return transacao(pool, async (con) => {
     // Uma mudança de usuários por vez, para nunca ficar sem administrador.
@@ -32,7 +32,12 @@ export async function salvarUsuario(pool, usuario, perfil, entrada, novo, criarA
     const campos = ['nome', 'perfil', 'ativo']
     const mudancas = diferencas(campos, atual, { ...dados, ativo: novo || dados.ativo })
     if (Object.keys(mudancas).length) await anotar(con, { entidade: 'usuarios', assunto: dados.email, acao: novo ? 'criou' : 'alterou', usuario, mudancas })
-    if (novo) await criarAcesso(dados.email)
+    if (novo) {
+      await criarAcesso(dados.email).catch((erro) => {
+        console.error('Falha ao abrir a conta de login:', erro.message)
+        throw new Desistir(json({ erro: 'A Netlify não abriu a conta de login, e nada foi gravado. Tente de novo em instantes.' }, 502))
+      })
+    }
     return json({ usuario: dados.email }, novo ? 201 : 200)
   })
 }
