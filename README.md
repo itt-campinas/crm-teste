@@ -43,6 +43,10 @@ Toda listagem do aplicativo, atual ou nova, segue o mesmo padrão:
 
 Use `montarLista()`, de `src/lista.js`, que já traz busca, filtros, zebrado e páginas.
 
+## Ajuda
+
+O botão Ajuda abre a explicação da tela atual. Os textos e os ícones, que também aparecem no menu, ficam em `src/ajuda.js`. Quem cria ou muda uma tela atualiza a explicação dela.
+
 ## Novo campo
 
 Inclua-o em `src/entidades.js` e numa nova migração. A tela, a validação, a busca e o histórico passam a tratá-lo.

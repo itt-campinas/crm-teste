@@ -67,10 +67,26 @@ dialog form{display:grid;gap:16px}
 #acompanhamento h3{margin-top:4px}
 .eventos{display:grid;gap:12px;margin:8px 0 22px;padding:0;list-style:none;font-size:.9rem;overflow-wrap:anywhere}
 .eventos p{color:var(--cinza)}
-#barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;border-bottom:1px solid var(--linha)}
+#barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-bottom:1px solid var(--linha)}
+#barra button{font-size:.875rem}
+#barra .forte{padding-inline:16px}
 #barra button:not(.forte){padding:8px 0;border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
 #barra button[aria-current=page]{border-color:var(--vermelho)}
 #registrar{margin:6px 0 6px auto}
+.icone{display:inline-flex;flex:none}
+.icone svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#barra button,#abrir-ajuda{display:inline-flex;align-items:center;gap:6px}
+#barra button:not(.forte) .icone,#ajuda .icone{color:var(--vermelho)}
+#ajuda .titulo{padding-block:0 14px}
+#ajuda details{border-radius:6px}
+#ajuda details:nth-child(odd){background:var(--zebra)}
+#ajuda summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;list-style:none}
+#ajuda summary::-webkit-details-marker{display:none}
+#ajuda summary::after{content:"+";margin-left:auto;color:var(--cinza);font-size:1.3rem;font-weight:400}
+#ajuda [open]>summary::after{content:"–"}
+#ajuda summary:hover{background:var(--destaque)}
+#ajuda .icone{font-size:1.2rem}
+#ajuda details p{padding:0 14px 12px 50px}
 #aviso{padding-block:14px 0;font-weight:700}
 #aviso:empty{display:none}
 .linha{display:flex;align-items:center;gap:10px}
@@ -95,6 +111,7 @@ a{color:var(--vermelho)}
 @media(max-width:760px){
   .tarefas li{grid-template-columns:minmax(0,1fr)}
   .tarefas .acoes{justify-content:flex-start}
+  #ajuda details p{padding-left:14px}
   .filtros,.dupla{grid-template-columns:minmax(0,1fr);grid-auto-flow:row}
   thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   table,tbody,tr,td{display:block}

@@ -12,7 +12,7 @@
 <p class="faixa">Ambiente de teste. Todas as pessoas são fictícias.</p>
 <header>
   <img src="img/itt-horizontal.svg" alt="Instituto Tadao Takahashi" width="170">
-  <div id="sessao" hidden><span id="quem"></span><button id="sair" class="leve" type="button">Sair</button></div>
+  <div id="sessao" hidden><span id="quem"></span><button id="abrir-ajuda" class="leve" type="button">Ajuda</button><button id="sair" class="leve" type="button">Sair</button></div>
 </header>
 <nav id="barra" aria-label="Telas" hidden>
   <button id="ir-fila" type="button">Minha fila</button>
@@ -72,6 +72,11 @@
     <div id="ligados"></div>
     <h3>Histórico de mudanças</h3><ol id="eventos" class="eventos"></ol>
   </section>
+</dialog>
+
+<dialog id="ajuda" aria-labelledby="ajuda-titulo">
+  <div class="titulo"><h2 id="ajuda-titulo">Como usar o CRM</h2><button id="ajuda-fechar" type="button">Fechar</button></div>
+  <div id="ajuda-lista"></div>
 </dialog>
 
 <dialog id="entrada" aria-labelledby="entrada-titulo">
