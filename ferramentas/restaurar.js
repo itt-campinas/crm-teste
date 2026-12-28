@@ -1,9 +1,13 @@
 // Restaura o CRM a partir da planilha gerada por "Baixar cópia dos dados". Último recurso, para quando o Restore da
 // Netlify não resolve. Fica fora do aplicativo de propósito: um botão deixaria um arquivo velho apagar dados novos.
 //
-//   DATABASE_URL="endereço do banco" node ferramentas/restaurar.js copia.xlsx                ensaia e não muda nada
-//   DATABASE_URL="endereço do banco" node ferramentas/restaurar.js copia.xlsx --substituir   apaga tudo e restaura
+//   node ferramentas/restaurar.js copia.xlsx                ensaia e não muda nada
+//   node ferramentas/restaurar.js copia.xlsx --substituir   apaga tudo e restaura
+//
+// O programa pergunta o endereço do banco. O passo a passo, para uma pessoa ou uma IA, está em RESTAURAR.md.
 import { readdirSync, readFileSync } from 'node:fs'
+import { createInterface } from 'node:readline/promises'
+import { Writable } from 'node:stream'
 import { pathToFileURL } from 'node:url'
 import { getDatabase } from '@netlify/database'
 import { anotar } from '../netlify/lib/comum.js'
@@ -117,15 +121,32 @@ export async function restaurar(pool, arquivo, { gravar = false } = {}) {
 
 if (TABELAS.length !== ORDEM.length || TABELAS.some((t) => !ORDEM.includes(t))) throw new Error('Há tabela na cópia que a restauração não conhece.')
 
+// O endereço do banco contém a senha: não aparece na tela nem fica no histórico de comandos.
+async function perguntarEndereco() {
+  process.stdout.write('Cole o endereço do banco e tecle Enter (ele não aparece na tela): ')
+  const mudo = new Writable({ write: (_, __, pronto) => pronto() })
+  const pergunta = createInterface({ input: process.stdin, output: mudo, terminal: process.stdin.isTTY })
+  const resposta = await pergunta.question('')
+  pergunta.close()
+  console.log()
+  return resposta.trim()
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const [caminho, opcao] = process.argv.slice(2)
-  if (!process.env.DATABASE_URL || !caminho || (opcao && opcao !== '--substituir')) {
-    console.error('Uso: DATABASE_URL="endereço do banco" node ferramentas/restaurar.js copia.xlsx [--substituir]')
+  if (!caminho || (opcao && opcao !== '--substituir')) {
+    console.error('Uso: node ferramentas/restaurar.js copia.xlsx [--substituir]')
     process.exit(1)
   }
-  const { pool } = getDatabase({ connectionString: process.env.DATABASE_URL })
+  const endereco = process.env.DATABASE_URL || await perguntarEndereco()
+  if (!URL.canParse(endereco) || !/^postgres(ql)?:$/.test(new URL(endereco).protocol)) {
+    console.error('Isto não é o endereço de um banco Postgres. Ele começa com postgres:// ou postgresql://\nNada foi mudado.')
+    process.exit(1)
+  }
+  const { pool } = getDatabase({ connectionString: endereco })
   try {
     const gravar = opcao === '--substituir'
+    console.log(`Banco: ${new URL(endereco).host}`)
     const { antes, depois, avisos, doacoes } = await restaurar(pool, readFileSync(caminho), { gravar })
     console.table(Object.fromEntries(ORDEM.map((t) => [abaDe(t), { 'no banco, antes': antes[t], 'na planilha': depois[t] }])))
     console.log(`Doações: ${doacoes.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`)
