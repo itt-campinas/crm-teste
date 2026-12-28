@@ -1,4 +1,4 @@
-import { $, api, avisar, dados, dataBR, el } from './comum.js'
+import { $, api, avisar, carregar, dados, dataBR, el } from './comum.js'
 import { abrirFicha } from './cadastros.js'
 import { paginador } from './paginas.js'
 import { abrirMudanca, abrirRegistro } from './registro.js'
@@ -12,20 +12,36 @@ function quando(t) {
   return n === 1 ? 'Amanhã' : dataBR(t.prazo)
 }
 
+function botaoPegar(t) {
+  const b = el('button', 'Pegar para mim', { type: 'button', className: 'forte' })
+  b.addEventListener('click', async () => {
+    b.disabled = true
+    try {
+      await api(`pegar/${t.id}`, { metodo: 'POST', corpo: {} })
+      await carregar()
+      avisar(`A tarefa de ${t.nome} agora é sua, até ${dataBR(t.prazo)}.`)
+    } catch (erro) {
+      await carregar().catch(() => {})
+      avisar(erro.message, 'atencao')
+    }
+  })
+  return b
+}
+
 function item(t) {
   const li = el('li')
   const nome = el('button', t.nome, { type: 'button', className: 'ligacao' })
   nome.addEventListener('click', () => abrirFicha('pessoas', dados.pessoas.find((p) => p.id === t.pessoa_id)))
   const texto = el('div')
-  const detalhes = [t.fila, t.responsavel === dados.eu ? 'com você' : `com ${t.responsavel_nome}`]
+  const detalhes = [t.fila, !t.responsavel ? 'sem dono' : t.responsavel === dados.eu ? 'com você' : `com ${t.responsavel_nome}`]
   if (t.situacao === 'Aguardando') detalhes.push(`aguardando: ${t.motivo}`)
   texto.append(nome, el('p', t.descricao), el('p', detalhes.join(' · '), { className: 'detalhe' }))
   const acoes = el('div', undefined, { className: 'acoes' })
   const registrar = el('button', 'Registrar conversa', { type: 'button', className: 'forte' })
   registrar.addEventListener('click', () => abrirRegistro({ pessoa: t.pessoa_id, tarefa: t.id }))
-  const mudar = el('button', 'Adiar ou transferir', { type: 'button' })
+  const mudar = el('button', t.responsavel ? 'Adiar ou transferir' : 'Atribuir', { type: 'button' })
   mudar.addEventListener('click', () => abrirMudanca(t))
-  acoes.append(mudar, registrar)
+  acoes.append(mudar, t.responsavel ? registrar : botaoPegar(t))
   li.append(texto, el('p', quando(t), { className: t.prazo < dados.hoje ? 'prazo atraso' : 'prazo' }), acoes)
   return li
 }
@@ -35,13 +51,18 @@ const paginas = paginador('fila', $('fila-acima'), $('fila-abaixo'), mostrarFila
 export function mostrarFila() {
   const todas = $('de-quem').value === 'todas'
   $('fila-titulo').textContent = todas ? 'Fila da equipe' : 'Minha fila'
-  const visiveis = dados.tarefas.filter((t) => todas || t.responsavel === dados.eu)
-  const grupos = [
-    ['Vencidas', (t) => t.prazo < dados.hoje],
-    ['Para hoje', (t) => t.prazo === dados.hoje],
-    ['Próximas', (t) => t.prazo > dados.hoje],
+  // As sem dono aparecem para todos, e primeiro.
+  const visiveis = [
+    ...dados.tarefas.filter((t) => !t.responsavel),
+    ...dados.tarefas.filter((t) => t.responsavel && (todas || t.responsavel === dados.eu)),
   ]
-  // As tarefas já vêm ordenadas por prazo, então cada página segue a ordem dos grupos.
+  const grupos = [
+    ['Sem dono', (t) => !t.responsavel],
+    ['Vencidas', (t) => t.responsavel && t.prazo < dados.hoje],
+    ['Para hoje', (t) => t.responsavel && t.prazo === dados.hoje],
+    ['Próximas', (t) => t.responsavel && t.prazo > dados.hoje],
+  ]
+  // Dentro de cada grupo, a ordem é a do prazo.
   const daPagina = paginas.aplicar(visiveis, `${visiveis.length} ${visiveis.length === 1 ? 'tarefa' : 'tarefas'}`)
   const partes = grupos.flatMap(([titulo, filtro]) => {
     const lista = daPagina.filter(filtro)

@@ -7,8 +7,9 @@ const AJUDA = {
     titulo: 'Minha fila',
     icone: '<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
     textos: [
-      'É a tela de trabalho do dia e a primeira que abre. Mostra as tarefas em aberto, separadas em Vencidas, Para hoje e Próximas, com a pessoa a procurar, o que fazer e até quando.',
+      'É a tela de trabalho do dia e a primeira que abre. Mostra as tarefas em aberto, separadas em Sem dono, Vencidas, Para hoje e Próximas, com a pessoa a procurar, o que fazer e até quando.',
       'Comece o dia por ela: fale com a pessoa e clique em “Registrar conversa”, marcando a tarefa como concluída. Se não der para fazer, use “Adiar ou transferir”, que pede o motivo e o guarda no histórico. Dá para ver só as suas tarefas ou as de toda a equipe.',
+      'O grupo Sem dono aparece para todos: use “Pegar para mim” para assumir a tarefa, ou “Atribuir” para passá-la a alguém. O que passa a noite sem dono é avisado por e-mail aos administradores.',
     ],
   },
   entradas: {
@@ -16,7 +17,7 @@ const AJUDA = {
     icone: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>',
     textos: [
       'Guarda o que chega ao ITT: um pedido de informação, uma oferta de doação, alguém que quer ser voluntário. Quando algo chegar, clique em “Nova entrada” e anote quem é, por onde veio e o que disse. Se a pessoa ainda não tem ficha, ela é criada ali mesmo.',
-      'O CRM abre sozinho a tarefa de responder, com prazo sugerido de dois dias úteis. A entrada passa a “Respondida” quando essa tarefa é concluída. Por enquanto, o registro é feito à mão.',
+      'O CRM abre sozinho a tarefa de responder, com prazo sugerido de dois dias úteis desde a chegada. Se você não souber quem deve responder, deixe sem dono: ela aparece para todos em Minha fila. A entrada passa a “Respondida” quando essa tarefa é concluída. Por enquanto, o registro é feito à mão.',
     ],
   },
   pessoas: {
@@ -24,7 +25,8 @@ const AJUDA = {
     icone: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2.2.8 3.5 2.8 3.5 5.5"/>',
     textos: [
       'É o cadastro central: leads, doadores, voluntários, associados e diretores. A mesma pessoa pode ter vários papéis, então nunca crie uma segunda ficha para quem virou doador.',
-      'Além dos dados de contato, a ficha reúne tarefas abertas, conversas, doações e histórico de mudanças. Antes de ligar ou escrever, abra a ficha: ela mostra o que já foi conversado e se a pessoa autorizou o contato.',
+      'Além dos dados de contato, a ficha reúne tarefas abertas, conversas, doações e histórico de mudanças. Antes de ligar ou escrever, abra a ficha: ela mostra o que já foi conversado e se a pessoa autorizou o contato. O filtro “Último contato” mostra com quem o ITT não fala há mais de seis meses.',
+      'Para quem doa todo mês, preencha o valor, o dia e desde quando. Se a doação não for registrada até cinco dias depois da data, o CRM cria uma tarefa para alguém conferir. Quando a pessoa parar de doar, apague esses campos.',
     ],
   },
   empresas: {
@@ -38,7 +40,7 @@ const AJUDA = {
     titulo: 'Doações',
     icone: '<path d="M12 20.5 4.2 12.7a4.8 4.8 0 0 1 6.8-6.8l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8z"/>',
     textos: [
-      'Registra cada doação, em dinheiro, material, serviço ou equipamento, sempre ligada a quem doou. Cadastre assim que ela chegar e marque quando for agradecida, dizendo por quem.',
+      'Registra cada doação, em dinheiro, material, serviço ou equipamento, sempre ligada a quem doou. Cadastre assim que ela chegar: o CRM cria sozinho a tarefa de agradecer, e concluí-la já marca a doação como agradecida. Doações com mais de 30 dias não geram essa tarefa.',
       'Para ver quem ainda falta agradecer, use o filtro “Agradecida?”. A lista soma os valores do que estiver filtrado, mas só os perfis Captação e Administrador os veem.',
     ],
   },

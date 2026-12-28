@@ -5,7 +5,7 @@ import { dataValida } from './dominio.js'
 const ORIGENS = ['Evento ITT', 'Indicação', 'Formulário web', 'Importado', 'Outro']
 const RELACIONAMENTO = ['Em prospecção', 'Ativo', 'Inativo', 'Encerrado']
 
-// tipo: texto, longo, email, telefone, link, cpf, cnpj, data, valor, opcao, opcoes, simnao, usuario (alguém da equipe) ou ref (ligação com outro cadastro).
+// tipo: texto, longo, email, telefone, link, cpf, cnpj, data, dia (do mês), valor, opcao, opcoes, simnao, usuario (alguém da equipe) ou ref (ligação com outro cadastro).
 // lista: aparece na listagem. filtro: vira filtro. restrito: só Captação e Administrador veem.
 export const ENTIDADES = {
   pessoas: {
@@ -25,9 +25,17 @@ export const ENTIDADES = {
       { nome: 'empresa_id', rotulo: 'Empresa', tipo: 'ref', para: 'empresas' },
       { nome: 'responsavel', rotulo: 'Responsável pelo relacionamento', tipo: 'usuario' },
       { nome: 'contato_itt_id', rotulo: 'Contato no ITT', tipo: 'ref', para: 'pessoas' },
+      { nome: 'mensal_valor', rotulo: 'Doação mensal combinada (R$)', tipo: 'valor', restrito: true },
+      { nome: 'mensal_dia', rotulo: 'Dia do mês em que doa', tipo: 'dia' },
+      { nome: 'mensal_desde', rotulo: 'Doa todo mês desde', tipo: 'data' },
       { nome: 'link', rotulo: 'LinkedIn ou site', tipo: 'link', limite: 500 },
       { nome: 'observacoes', rotulo: 'Observações', tipo: 'longo', limite: 2000 },
     ],
+    // O dia e o início andam juntos: sem eles, não há como saber se a doação mensal falhou.
+    conferir: (d) => ({
+      ...((d.mensal_desde || d.mensal_valor) && !d.mensal_dia && { mensal_dia: 'Informe o dia, ou apague os outros campos da doação mensal.' }),
+      ...(d.mensal_dia && !d.mensal_desde && { mensal_desde: 'Informe desde quando a pessoa doa todo mês.' }),
+    }),
   },
   empresas: {
     titulo: 'Empresas', um: 'empresa', varios: 'empresas', nova: 'Nova empresa', ordem: 'lower(nome), id',
@@ -160,6 +168,10 @@ function lerCampo(c, bruto, hoje) {
   if (c.tipo === 'ref') {
     const id = Number(bruto)
     return Number.isInteger(id) && id > 0 ? [id] : [null, 'Escolha um item da lista.']
+  }
+  if (c.tipo === 'dia') {
+    const n = Number(bruto)
+    return Number.isInteger(n) && n >= 1 && n <= 31 ? [n] : [null, 'Escreva um dia de 1 a 31.']
   }
   if (c.tipo === 'valor') {
     const n = ['number', 'string'].includes(typeof bruto) ? lerValor(bruto) : NaN
