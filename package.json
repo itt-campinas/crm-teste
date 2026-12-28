@@ -8,7 +8,8 @@
   },
   "dependencies": {
     "@netlify/database": "2.0.6",
-    "@netlify/identity": "2.0.1"
+    "@netlify/identity": "2.0.1",
+    "nodemailer": "11.4.1"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "6.0.1",

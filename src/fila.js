@@ -1,4 +1,4 @@
-import { $, dados, dataBR, el } from './comum.js'
+import { $, api, dados, dataBR, el } from './comum.js'
 import { abrirFicha } from './pessoas.js'
 import { abrirMudanca, abrirRegistro } from './registro.js'
 
@@ -55,3 +55,16 @@ export function mostrarFila() {
 }
 
 $('de-quem').addEventListener('change', mostrarFila)
+
+$('avisar').addEventListener('click', async ({ target }) => {
+  target.disabled = true
+  $('aviso').textContent = 'Enviando…'
+  try {
+    const { para } = await api('avisos', { metodo: 'POST', corpo: {} })
+    $('aviso').textContent = `Aviso enviado para ${para}.`
+  } catch (erro) {
+    $('aviso').textContent = erro.message
+  } finally {
+    target.disabled = false
+  }
+})
