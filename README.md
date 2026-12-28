@@ -1,6 +1,6 @@
 # CRM do ITT (teste)
 
-Aplicativo experimental de relacionamento do Instituto Tadao Takahashi. **Só contém dados fictícios.**
+Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **nunca** contém dados reais.
 
 | Parte | Onde |
 |---|---|
@@ -27,13 +27,21 @@ Aplicativo experimental de relacionamento do Instituto Tadao Takahashi. **Só co
 - A data do último contato vem das conversas; ninguém a digita.
 - Quem salva uma tela desatualizada recebe um aviso, em vez de apagar o trabalho de outra pessoa.
 
+## Cópia e carga
+
+- **Dados e cópia**, em Mais, só aparece para o administrador.
+- **Baixar cópia dos dados** (`netlify/lib/copia.js`) gera um `.xlsx` com uma aba por tabela, com CPF e valores. Cada cópia baixada fica no histórico. Tabela nova precisa entrar em `TABELAS`, e um teste avisa se for esquecida.
+- **A carga do Airtable** (`netlify/lib/carga.js`) é feita uma única vez. Apaga os exemplos, confere quantidades e soma das doações, e grava tudo ou nada.
+- A faixa de ambiente de teste e a nota nos e-mails somem sozinhas depois da carga.
+- A Netlify também copia o banco todos os dias. Para recuperar: Data & Storage, Database, Backups, Restore.
+
 ## Perfis
 
 | Perfil | O que pode |
 |---|---|
 | Equipe | Vê e altera tudo, menos o CPF e os valores doados. Pode preenchê-los se estiverem vazios |
 | Captação | Vê e altera tudo |
-| Administrador | O mesmo, e ainda exclui fichas e cuida dos usuários |
+| Administrador | O mesmo, e ainda exclui fichas, cuida dos usuários e baixa a cópia dos dados |
 
 O corte é feito no servidor (`netlify/lib/cadastros.js`): o dado restrito não chega à tela de quem não pode vê-lo. Para restringir outro campo, marque-o com `restrito: true` em `src/entidades.js`. Só entra quem está em Usuários, ativo, e só contas `@institutotadao-itt.org.br` podem ser cadastradas (`DOMINIO`, em `src/dominio.js`).
 

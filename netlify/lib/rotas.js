@@ -4,6 +4,7 @@ import { avisarMe, enviarPeloGmail } from './avisos.js'
 import * as cadastros from './cadastros.js'
 import { carregar } from './carga.js'
 import { json } from './comum.js'
+import { copiar } from './copia.js'
 import { criarEntrada } from './entradas.js'
 import * as tarefas from './tarefas.js'
 import { listarUsuarios, salvarUsuario } from './usuarios.js'
@@ -16,6 +17,7 @@ const ROTAS = {
   'POST entradas': (c) => criarEntrada(c.pool, c.usuario, c.entrada),
   'PUT tarefas/id': (c) => tarefas.mudar(c.pool, c.usuario, c.id, c.entrada),
   'POST carga': (c) => carregar(c.pool, c.usuario, c.perfil, c.entrada),
+  'POST copia': (c) => copiar(c.pool, c.usuario, c.perfil),
   'POST pegar/id': (c) => tarefas.pegar(c.pool, c.usuario, c.id),
   'GET usuarios': (c) => listarUsuarios(c.pool, c.perfil),
   'POST usuarios': (c) => salvarUsuario(c.pool, c.usuario, c.perfil, c.entrada, true, c.criarAcesso),

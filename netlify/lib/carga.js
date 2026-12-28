@@ -35,7 +35,7 @@ export async function carregar(pool, usuario, perfil, pacote) {
       return v.dados
     })
   }
-  if (erros.length) return json({ erro: `A carga tem ${erros.length} problemas. Nada foi gravado.`, problemas: erros.slice(0, 50) }, 422)
+  if (erros.length) return json({ erro: `O arquivo tem ${erros.length} ${erros.length === 1 ? 'problema' : 'problemas'}. Nada foi gravado.`, problemas: erros.slice(0, 50) }, 422)
 
   return transacao(pool, async (con) => {
     await con.query('LOCK TABLE pessoas, empresas, projetos, doacoes IN ACCESS EXCLUSIVE MODE')

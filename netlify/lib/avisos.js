@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer'
 import { hojeAqui } from '../../src/dominio.js'
-import { json } from './comum.js'
+import { json, soExemplos } from './comum.js'
 
 const dataBR = (iso) => iso.split('-').reverse().join('/')
 
@@ -11,12 +11,12 @@ export async function enviarPeloGmail(mensagem) {
   await nodemailer.createTransport({
     host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass: senha.replace(/\s/g, '') },
     connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 8000,
-  }).sendMail({ from: { name: 'CRM do ITT (teste)', address: user }, ...mensagem })
+  }).sendMail({ from: { name: 'CRM do ITT', address: user }, ...mensagem })
 }
 
 const contar = (n) => `${n} ${n === 1 ? 'tarefa aberta' : 'tarefas abertas'}`
 
-export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), semDono = []) {
+export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), semDono = [], ficticios = false) {
   const grupos = [
     ['SEM DONO, À ESPERA DE ALGUÉM', semDono],
     ['VENCIDAS', tarefas.filter((t) => t.prazo < hoje)],
@@ -30,7 +30,7 @@ export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), 
       ...grupos.map(([titulo, lista]) =>
         [titulo, ...lista.map((t) => `- ${t.nome}: ${t.descricao} (até ${dataBR(t.prazo)})`)].join('\n')),
       `Para registrar a conversa ou adiar, abra a sua fila:\n${endereco}`,
-      'Ambiente de teste, com pessoas fictícias.',
+      ...(ficticios ? ['Ambiente de teste, com pessoas fictícias.'] : []),
     ].join('\n\n'),
   }
 }
@@ -44,7 +44,7 @@ export async function avisarMe(pool, usuario, endereco, enviar) {
       WHERE t.responsavel = $1 AND t.situacao IN ('Aberta', 'Aguardando') ORDER BY t.prazo, t.id`, [usuario])
   if (!rows.length) return json({ erro: 'Você não tem tarefas abertas. Transfira uma para você e tente de novo.' }, 422)
   try {
-    await enviar({ to: usuario, ...montar(rows, hojeAqui(), endereco) })
+    await enviar({ to: usuario, ...montar(rows, hojeAqui(), endereco, undefined, undefined, await soExemplos(pool)) })
   } catch (erro) {
     relatar(erro)
     if (erro.semConta) return json({ erro: 'O envio de e-mail ainda não foi configurado.' }, 503)
@@ -74,12 +74,13 @@ export async function avisarEquipe(pool, endereco, enviar, hoje = hojeAqui()) {
         AND ultimo_aviso IS DISTINCT FROM $1 AND email NOT LIKE '%@example.com'`, [hoje]) : { rows: [] }
   const coordenam = new Set(administradores.map((u) => u.email))
   const destinos = [...new Set([...pessoas.keys(), ...coordenam])]
+  const ficticios = await soExemplos(pool)
   const resultados = await Promise.allSettled(destinos.map(async (email) => {
     const tarefas = pessoas.get(email) ?? []
     const soltas = coordenam.has(email) ? semDono : []
     const n = tarefas.length
     const total = [n && `${n} ${n === 1 ? 'tarefa' : 'tarefas'} para hoje`, soltas.length && `${soltas.length} sem dono`].filter(Boolean).join(' e ')
-    await enviar({ to: email, ...montar(tarefas, hoje, endereco, total, soltas) })
+    await enviar({ to: email, ...montar(tarefas, hoje, endereco, total, soltas, ficticios) })
     await pool.query('UPDATE usuarios SET ultimo_aviso = $2 WHERE email = $1', [email, hoje])
   }))
   const falhas = resultados.filter((r) => r.status === 'rejected')
