@@ -33,8 +33,16 @@ textarea{resize:vertical}
 .ou{color:var(--cinza);font-size:.9rem}
 .titulo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-block:20px}
 .filtros{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
-#contagem{padding-block:16px 8px;color:var(--cinza);font-size:.9rem}
-.rolagem{overflow-x:auto;margin-bottom:64px}
+.controles{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px;color:var(--cinza);font-size:.9rem;scroll-margin-top:12px}
+.controles:empty{display:none}
+.controles:focus{outline:none}
+.controles select{min-height:36px;padding:4px 8px}
+.paginas{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:auto}
+.paginas button{min-width:40px;min-height:40px;padding:4px 10px;border-color:transparent;border-radius:6px;background:none}
+.paginas button:hover:not(:disabled){background:var(--zebra)}
+.paginas button[aria-current=page]{background:var(--vermelho);color:#fff}
+.rolagem{overflow-x:auto}
+#fila,#cadastro{padding-bottom:64px}
 table{width:100%;border-collapse:collapse}
 th{padding:10px 12px;border-bottom:2px solid var(--tinta);font-size:.85rem;text-align:left;white-space:nowrap}
 td{padding:4px 12px;overflow-wrap:anywhere}

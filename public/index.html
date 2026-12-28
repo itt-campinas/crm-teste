@@ -41,7 +41,9 @@
     <label class="linha">Mostrar <select id="de-quem"><option value="minhas">Só as minhas</option><option value="todas">Toda a equipe</option></select></label>
     <button id="avisar" type="button">Receber minhas tarefas por e-mail</button>
   </div>
+  <div id="fila-acima" class="controles" tabindex="-1"></div>
   <div id="grupos"></div>
+  <div id="fila-abaixo" class="controles"></div>
 </main>
 
 <main id="cadastro" hidden>
@@ -51,13 +53,14 @@
     <label>Papel<select id="f-papel"><option value="">Todos</option></select></label>
     <label>Situação<select id="f-situacao"><option value="">Todas</option></select></label>
   </div>
-  <p id="contagem" role="status"></p>
+  <div id="pessoas-acima" class="controles" tabindex="-1"></div>
   <div class="rolagem">
     <table>
       <thead><tr><th>Nome</th><th>Papel</th><th>Situação</th><th>E-mail</th><th>Telefone</th><th>Pode contatar?</th></tr></thead>
       <tbody id="linhas"></tbody>
     </table>
   </div>
+  <div id="pessoas-abaixo" class="controles"></div>
 </main>
 
 <dialog id="ficha" aria-labelledby="ficha-titulo">
