@@ -150,7 +150,7 @@
     </div>
     <label>O que conversamos<textarea name="resumo" rows="3" maxlength="2000"></textarea><span class="erro" data-erro="resumo"></span></label>
     <label>Resultado, se houve<input name="resultado" maxlength="300" placeholder="Ex.: vai doar em janeiro"><span class="erro" data-erro="resultado"></span></label>
-    <fieldset id="concluir"><legend>Esta conversa conclui</legend><div id="concluir-lista"></div></fieldset>
+    <fieldset id="concluir"><legend>Marque as tarefas que esta conversa resolve</legend><div id="concluir-lista"></div></fieldset>
     <fieldset><legend>Ficou algo pendente?</legend>
       <label class="marca"><input name="pendencia" type="radio" value="nao"> Não, está resolvido</label>
       <label class="marca"><input name="pendencia" type="radio" value="sim"> Sim, combinar o próximo passo</label>
@@ -171,7 +171,7 @@
 <dialog id="mudar" aria-labelledby="mudar-titulo">
   <form id="form-mudar" novalidate>
     <h2 id="mudar-titulo">Adiar ou transferir</h2>
-    <div><p id="mudar-tarefa"></p><p id="mudar-original" class="detalhe"></p></div>
+    <div><div id="mudar-tarefa" class="resumo-tarefa"></div><p id="mudar-original" class="detalhe"></p></div>
     <div class="dupla">
       <label>Prazo<input name="prazo" type="date"><span class="erro" data-erro="prazo"></span></label>
       <label>Quem fará<select name="responsavel"></select><span class="erro" data-erro="responsavel"></span></label>

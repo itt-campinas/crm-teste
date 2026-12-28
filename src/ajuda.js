@@ -7,7 +7,7 @@ const AJUDA = {
     titulo: 'Minha fila',
     icone: '<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
     textos: [
-      'É a tela de trabalho do dia e a primeira que abre. Mostra as tarefas em aberto, separadas em Sem dono, Vencidas, Para hoje e Próximas, com a pessoa a procurar, o que fazer e até quando.',
+      'É a tela de trabalho do dia e a primeira que abre. Mostra as tarefas em aberto, separadas em Sem dono, Vencidas, Para hoje e Próximas, cada uma com o que fazer. Em “Responder mensagem”, o campo “De” é quem escreveu ao ITT, seguido do assunto e da mensagem. Nas outras, “Falar com” é a pessoa a procurar. “Responsável” é quem, no ITT, cuida da tarefa.',
       'Comece o dia por ela: fale com a pessoa e clique em “Registrar conversa”, marcando a tarefa como concluída. Se não der para fazer, use “Adiar ou transferir”, que pede o motivo e o guarda no histórico. Dá para ver só as suas tarefas ou as de toda a equipe.',
       'O grupo Sem dono aparece para todos: use “Pegar para mim” para assumir a tarefa, ou “Atribuir” para passá-la a alguém. O que passa a noite sem dono é avisado por e-mail aos administradores.',
     ],
@@ -71,7 +71,7 @@ const AJUDA = {
     icone: '<circle cx="8" cy="15.5" r="4.5"/><path d="m11.3 12.2 8.2-8.2M16 7.5l3 3M13.5 10l2 2"/>',
     textos: [
       'Só o administrador vê esta aba. Ela define quem entra no CRM e com qual perfil: Equipe não vê CPF nem valores doados, Captação vê tudo, e Administrador também exclui fichas e cuida dos usuários. Só aceita novos cadastros com e-mail do ITT.',
-      'Quando alguém sair, transfira as tarefas dessa pessoa e desmarque “Pode entrar no CRM”. Assim, o histórico fica preservado.',
+      'Quando alguém sair, desmarque “Pode entrar no CRM”. As tarefas abertas dessa pessoa ficam sem dono, para alguém assumir, e o histórico é preservado.',
     ],
   },
   base: {

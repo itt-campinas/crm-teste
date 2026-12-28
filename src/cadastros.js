@@ -2,6 +2,7 @@ import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opco
 import { ENTIDADES, validarFicha } from './entidades.js'
 import { montarLista } from './lista.js'
 import { abrirRegistro } from './registro.js'
+import { campos, camposDaTarefa, tituloDe } from './tarefa.js'
 
 const form = $('form-ficha')
 const SEM = '\u0000'
@@ -169,7 +170,11 @@ export async function abrirFicha(e, r) {
   if (e === 'pessoas') {
     const abertas = dados.tarefas.filter((t) => t.pessoa_id === r.id)
     $('ficha-tarefas').replaceChildren(...(abertas.length
-      ? abertas.map((t) => el('li', `${t.descricao}, até ${dataBR(t.prazo)}, ${t.responsavel ? `com ${t.responsavel === dados.eu ? 'você' : t.responsavel_nome}` : 'sem dono'}`))
+      ? abertas.map((t) => {
+        const li = el('li')
+        li.append(el('strong', tituloDe(t)), ...camposDaTarefa(t))
+        return li
+      })
       : [el('li', 'Nenhuma.')]))
   }
   $('ligados').replaceChildren(...ligados(e, r))
@@ -191,8 +196,12 @@ export async function abrirFicha(e, r) {
 
 function conversa(c) {
   const li = el('li')
-  li.append(el('strong', `${dataBR(c.data)}, ${c.canal}, por ${c.autor}${c.empresa ? `, pela ${c.empresa}` : ''}`), el('p', c.resumo))
-  if (c.resultado) li.append(el('p', `Resultado: ${c.resultado}`))
+  li.append(campos([
+    ['Data', dataBR(c.data)], ['Por onde', c.canal], ['Quem falou', c.autor],
+    ...(c.empresa ? [['Empresa', c.empresa]] : []),
+    ['Conversa', c.resumo],
+    ...(c.resultado ? [['Resultado', c.resultado]] : []),
+  ]))
   return li
 }
 
@@ -228,8 +237,8 @@ form.addEventListener('submit', async (ev) => {
   const [caminho, metodo] = r ? [`${e}/${r.id}`, 'PUT'] : [e, 'POST']
   let resposta
   if (!await gravar(form, $('salvar'), async () => { resposta = await api(caminho, { metodo, corpo }) })) return
-  if (resposta.agradecimento === 'criada') avisar('Doação registrada. A tarefa de agradecer já está na fila.')
-  else if (resposta.agradecimento) avisar('Doação registrada, mas esta empresa não tem contato em Pessoas. Por isso, a tarefa de agradecer não foi criada.', 'atencao')
+  if (resposta.agradecimento === 'criada') avisar('Doação salva. A tarefa de agradecer já está na fila.')
+  else if (resposta.agradecimento) avisar('Doação salva, mas esta empresa não tem contato em Pessoas. Por isso, não há tarefa de agradecer. Cadastre o contato, e o CRM cria a tarefa na manhã seguinte.', 'atencao')
   else avisar('Ficha salva.')
 })
 $('cancelar').addEventListener('click', () => $('ficha').close())

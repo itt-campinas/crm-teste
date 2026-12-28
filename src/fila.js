@@ -2,15 +2,7 @@ import { $, api, avisar, carregar, dados, dataBR, el } from './comum.js'
 import { abrirFicha } from './cadastros.js'
 import { paginador } from './paginas.js'
 import { abrirMudanca, abrirRegistro } from './registro.js'
-
-const dias = (de, ate) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5)
-
-function quando(t) {
-  const n = dias(dados.hoje, t.prazo)
-  if (n < 0) return `${dataBR(t.prazo)}, ${-n} ${n === -1 ? 'dia' : 'dias'} de atraso`
-  if (n === 0) return 'Hoje'
-  return n === 1 ? 'Amanhã' : dataBR(t.prazo)
-}
+import { camposDaTarefa, tituloDe } from './tarefa.js'
 
 function botaoPegar(t) {
   const b = el('button', 'Pegar para mim', { type: 'button', className: 'forte' })
@@ -32,17 +24,13 @@ function item(t) {
   const li = el('li')
   const nome = el('button', t.nome, { type: 'button', className: 'ligacao' })
   nome.addEventListener('click', () => abrirFicha('pessoas', dados.pessoas.find((p) => p.id === t.pessoa_id)))
-  const texto = el('div')
-  const detalhes = [t.fila, !t.responsavel ? 'sem dono' : t.responsavel === dados.eu ? 'com você' : `com ${t.responsavel_nome}`]
-  if (t.situacao === 'Aguardando') detalhes.push(`aguardando: ${t.motivo}`)
-  texto.append(nome, el('p', t.descricao), el('p', detalhes.join(' · '), { className: 'detalhe' }))
   const acoes = el('div', undefined, { className: 'acoes' })
   const registrar = el('button', 'Registrar conversa', { type: 'button', className: 'forte' })
   registrar.addEventListener('click', () => abrirRegistro({ pessoa: t.pessoa_id, tarefa: t.id }))
   const mudar = el('button', t.responsavel ? 'Adiar ou transferir' : 'Atribuir', { type: 'button' })
   mudar.addEventListener('click', () => abrirMudanca(t))
   acoes.append(mudar, t.responsavel ? registrar : botaoPegar(t))
-  li.append(texto, el('p', quando(t), { className: t.prazo < dados.hoje ? 'prazo atraso' : 'prazo' }), acoes)
+  li.append(el('h3', tituloDe(t)), ...camposDaTarefa(t, nome), acoes)
   return li
 }
 
