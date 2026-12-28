@@ -83,6 +83,22 @@ O botão Ajuda abre a explicação da tela atual. Os textos e os ícones, que ta
 
 Inclua-o em `src/entidades.js` e numa nova migração. A tela, a validação, a busca e o histórico passam a tratá-lo.
 
+## Mudou uma coisa, confira as outras
+
+Uma mudança só está pronta quando tudo o que a espelha mudou junto, no mesmo envio. Vale para pessoas e para qualquer IA.
+
+| Se mudar | Acompanha sozinho | Um teste acusa se for esquecido | Precisa ser revisto |
+|---|---|---|---|
+| Coluna de uma tabela | A cópia e a restauração, que leem as colunas do banco | Tipo de dado que a planilha não sabe levar e trazer | Ajuda da tela, este LEIA-ME, documento do projeto |
+| Tabela | | Falta na cópia, na restauração, no ensaio ou no `RESTAURAR.md` | A lista de tabelas do documento do projeto |
+| Regra ou caminho de uma tarefa | | Diferença entre o CRM e o modelo de `testes/jornadas.test.js` | Ajuda da tela, Regras deste LEIA-ME, documento do projeto e, se for lição de método, o guia |
+| Lista de opções, como assunto e canal | As telas e os filtros | Opção que o banco não aceita | A migração que a libera |
+| Tela ou texto da tela | | | Ajuda da tela e, se for citada, o `RESTAURAR.md` |
+| Comando ou mensagem da restauração | | | `RESTAURAR.md` |
+| Limitação nova ou resolvida | | | "O que o CRM não faz, e por quê", no documento do projeto |
+
+Antes de publicar, procure no repositório e nos documentos o nome do que mudou. No pedido de integração, diga o que foi revisto.
+
 ## Publicação
 
 Cada envio ao ramo `main` publica uma nova versão. Mudanças no banco entram como um novo arquivo numerado em `migrations/`; os já publicados não devem ser editados.

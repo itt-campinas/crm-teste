@@ -1,7 +1,8 @@
 // A cópia só vale se der para voltar a partir dela. Estes testes fazem o caminho inteiro.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { after, before, test } from 'node:test'
-import { restaurar } from '../ferramentas/restaurar.js'
+import { ORDEM, restaurar } from '../ferramentas/restaurar.js'
 import { copiar, TABELAS } from '../netlify/lib/copia.js'
 import { gerarPlanilha } from '../netlify/lib/planilha.js'
 import { responder } from '../netlify/lib/rotas.js'
@@ -84,4 +85,16 @@ test('restaurar: planilha com problema não muda nada', async () => {
   ]
   for (const [arquivo, erro] of casos) await assert.rejects(restaurar(pool, arquivo, { gravar: true }), erro)
   assert.deepEqual(await retrato(), antes)
+})
+
+// Sincronia: quem muda a estrutura é avisado aqui do que mais precisa mudar.
+test('sincronia: a planilha sabe levar e trazer todos os tipos de coluna do banco', async () => {
+  const conhecidos = ['ARRAY', 'boolean', 'character varying', 'date', 'integer', 'jsonb', 'numeric', 'smallint', 'timestamp with time zone', 'uuid']
+  const { rows } = await pool.query("SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = 'public'")
+  assert.deepEqual(rows.filter((c) => !conhecidos.includes(c.data_type)), [], 'tipo novo: ensaie a ida e a volta em copia.js e restaurar.js antes de incluí-lo aqui')
+})
+
+test('sincronia: o roteiro RESTAURAR.md lista as tabelas na ordem em que o programa grava', () => {
+  const roteiro = readFileSync(new URL('../ferramentas/RESTAURAR.md', import.meta.url), 'utf8')
+  assert.ok(roteiro.includes(`por causa das ligações: ${ORDEM.join(', ')}.`), 'atualize a ordem de gravação no roteiro')
 })
