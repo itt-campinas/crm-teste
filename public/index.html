@@ -30,7 +30,7 @@
     <p class="ou" id="ou">ou com e-mail e senha</p>
     <label id="campo-email">E-mail<input name="email" type="email" autocomplete="username" required></label>
     <label>Senha<input name="senha" type="password" autocomplete="current-password" required minlength="8"></label>
-    <p class="erro" id="acesso-erro" role="alert"></p>
+    <p id="acesso-erro" role="alert"></p>
     <button id="acesso-enviar">Entrar</button>
     <button id="esqueci" class="ligacao" type="button">Esqueci a senha, ou ainda não criei uma</button>
   </form>
@@ -52,7 +52,7 @@
   <form id="form-ficha" novalidate>
     <h2 id="ficha-titulo"></h2>
     <div id="ficha-campos" class="dupla"></div>
-    <p class="erro erro-geral" role="alert"></p>
+    <p class="erro-geral" role="alert"></p>
     <div class="acoes" id="acoes">
       <button id="excluir" class="perigo" type="button">Excluir</button>
       <button id="cancelar" type="button">Cancelar</button>
@@ -99,7 +99,7 @@
       <label>Quem vai responder<select name="responsavel"></select><span class="erro" data-erro="responsavel"></span></label>
       <label>Até quando<input name="prazo" type="date"><span class="erro" data-erro="prazo"></span></label>
     </div>
-    <p class="erro erro-geral" role="alert"></p>
+    <p class="erro-geral" role="alert"></p>
     <div class="acoes"><button id="entrada-cancelar" type="button">Cancelar</button><button id="entrada-salvar" class="forte">Salvar entrada</button></div>
   </form>
 </dialog>
@@ -112,7 +112,7 @@
     <label>Perfil<select name="perfil"></select><span class="erro" data-erro="perfil"></span></label>
     <p id="perfil-explica" class="detalhe"></p>
     <label class="marca" id="campo-ativo"><input name="ativo" type="checkbox"> Pode entrar no CRM</label>
-    <p class="erro erro-geral" role="alert"></p>
+    <p class="erro-geral" role="alert"></p>
     <div class="acoes"><button id="usuario-cancelar" type="button">Cancelar</button><button id="usuario-salvar" class="forte">Salvar</button></div>
   </form>
 </dialog>
@@ -121,7 +121,7 @@
   <form id="form-registro" novalidate>
     <h2 id="registro-titulo">Registrar conversa</h2>
     <label>Com quem foi<select name="pessoa_id"></select><span class="erro" data-erro="pessoa_id"></span></label>
-    <p id="sem-permissao" class="alerta" hidden>Esta pessoa não autorizou receber contato do ITT.</p>
+    <p id="sem-permissao"></p>
     <div class="dupla">
       <label>Por onde<select name="canal"></select><span class="erro" data-erro="canal"></span></label>
       <label>Data<input name="data" type="date"><span class="erro" data-erro="data"></span></label>
@@ -141,7 +141,7 @@
         <label>Até quando<input name="prazo" type="date"><span class="erro" data-erro="prazo"></span></label>
       </div>
     </fieldset>
-    <p class="erro erro-geral" role="alert"></p>
+    <p class="erro-geral" role="alert"></p>
     <div class="acoes"><button id="registro-cancelar" type="button">Cancelar</button><button id="registro-salvar" class="forte">Salvar registro</button></div>
   </form>
 </dialog>
@@ -156,7 +156,7 @@
     </div>
     <label>Situação<select name="situacao"><option value="Aberta">Aberta</option><option value="Aguardando">Aguardando alguém ou uma decisão</option><option value="Cancelada">Cancelada, não será feita</option></select><span class="erro" data-erro="situacao"></span></label>
     <label>Motivo<input name="motivo" maxlength="500"><span class="erro" data-erro="motivo"></span></label>
-    <p class="erro erro-geral" role="alert"></p>
+    <p class="erro-geral" role="alert"></p>
     <div class="acoes"><button id="mudar-cancelar" type="button">Voltar</button><button id="mudar-salvar" class="forte">Salvar mudança</button></div>
   </form>
 </dialog>

@@ -1,4 +1,4 @@
-import { $, api, dados, gravar, mostrarErros, opcoes } from './comum.js'
+import { $, api, avisar, dados, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
 import { DOMINIO, PERFIS, validarUsuario } from './dominio.js'
 import { montarLista } from './lista.js'
 
@@ -35,7 +35,7 @@ function abrir(u) {
   aberto = u
   form.reset()
   mostrarErros(form)
-  form.querySelector('.erro-geral').textContent = ''
+  mensagem(form.querySelector('.erro-geral'))
   $('usuario-titulo').textContent = u ? u.nome : 'Novo usuário'
   campos.email.value = u?.email ?? ''
   campos.email.readOnly = Boolean(u)
@@ -58,9 +58,9 @@ form.addEventListener('submit', async (ev) => {
   mostrarErros(form, erros ?? {})
   if (erros) return
   if (await gravar(form, $('usuario-salvar'), () => api('usuarios', { metodo: novo ? 'POST' : 'PUT', corpo }))) {
-    $('aviso').textContent = novo
-      ? `Usuário cadastrado. Avise a pessoa: ela entra com o Google, usando ${corpo.email.trim().toLowerCase()}, ou cria uma senha em “Esqueci a senha”.`
-      : 'Usuário salvo.'
+    if (!novo) avisar('Usuário salvo.')
+    // Amarela, porque falta uma providência: avisar a pessoa.
+    else avisar(`Usuário cadastrado. Avise a pessoa: ela entra com o Google, usando ${corpo.email.trim().toLowerCase()}, ou cria uma senha em “Esqueci a senha”.`, 'atencao')
   }
 })
 $('usuario-cancelar').addEventListener('click', () => $('usuario').close())

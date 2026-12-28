@@ -43,6 +43,16 @@ Toda listagem do aplicativo, atual ou nova, segue o mesmo padrão:
 
 Use `montarLista()`, de `src/lista.js`, que já traz busca, filtros, zebrado e páginas.
 
+## Mensagens
+
+O resultado de cada operação aparece no alto da tela, numa caixa colorida que fica até a próxima ação. Use `avisar(texto, tipo)`, de `src/comum.js`; dentro de uma janela, `mensagem(alvo, texto, tipo)`.
+
+| Tipo | Cor | Quando |
+|---|---|---|
+| `certo` | Verde | A operação deu certo |
+| `atencao` | Amarela | Falta uma providência, ou outra pessoa mudou a ficha antes |
+| `erro` | Vermelha | A operação não aconteceu |
+
 ## Ajuda
 
 O botão Ajuda abre a explicação da tela atual. Os textos e os ícones, que também aparecem no menu, ficam em `src/ajuda.js`. Quem cria ou muda uma tela atualiza a explicação dela.

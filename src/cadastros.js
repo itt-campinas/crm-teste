@@ -1,4 +1,4 @@
-import { $, api, dados, dataBR, el, gravar, mostrarErros, opcoes } from './comum.js'
+import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
 import { ENTIDADES, validarFicha } from './entidades.js'
 import { montarLista } from './lista.js'
 import { abrirRegistro } from './registro.js'
@@ -142,7 +142,7 @@ export async function abrirFicha(e, r) {
   const esta = aberta = { e, r }
   $('ficha-titulo').textContent = r ? nomeDe(e, r) : def.nova
   $('ficha-campos').replaceChildren(...def.campos.map((c) => controle(c, r?.[c.nome], r?.ocultos?.includes(c.nome))))
-  form.querySelector('.erro-geral').textContent = ''
+  mensagem(form.querySelector('.erro-geral'))
   $('excluir').hidden = !r || dados.perfil !== 'Administrador'
   $('confirma-texto').textContent = `Excluir esta ficha?${e === 'pessoas' ? ' As conversas, as entradas e as tarefas desta pessoa também saem.' : ''} O histórico registra quem excluiu.`
   confirmar(false)
@@ -211,7 +211,7 @@ form.addEventListener('submit', async (ev) => {
   mostrarErros(form, erros ?? {})
   if (erros) return
   const [caminho, metodo] = r ? [`${e}/${r.id}`, 'PUT'] : [e, 'POST']
-  if (await gravar(form, $('salvar'), () => api(caminho, { metodo, corpo }))) $('aviso').textContent = 'Ficha salva.'
+  if (await gravar(form, $('salvar'), () => api(caminho, { metodo, corpo }))) avisar('Ficha salva.')
 })
 $('cancelar').addEventListener('click', () => $('ficha').close())
 $('ficha-registrar').addEventListener('click', () => {
@@ -224,7 +224,7 @@ $('nao-excluir').addEventListener('click', () => confirmar(false))
 $('sim-excluir').addEventListener('click', async () => {
   const { e, r } = aberta
   const feito = await gravar(form, $('sim-excluir'), () => api(`${e}/${r.id}`, { metodo: 'DELETE', corpo: { versao: r.versao } }))
-  if (feito) $('aviso').textContent = 'Ficha excluída.'
+  if (feito) avisar('Ficha excluída.')
   else confirmar(false)
 })
 $('ficha').addEventListener('close', () => { aberta = null })

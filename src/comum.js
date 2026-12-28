@@ -36,7 +36,7 @@ export async function api(caminho, { metodo = 'GET', corpo } = {}) {
     for (const d of document.querySelectorAll('dialog[open]')) d.close()
     aoPerderSessao('Sua sessão terminou. Entre de novo.')
   }
-  if (!r.ok) throw Object.assign(new Error(resposta.erro ?? 'Algo deu errado. Tente de novo.'), resposta)
+  if (!r.ok) throw Object.assign(new Error(resposta.erro ?? 'Algo deu errado. Tente de novo.'), resposta, { status: r.status })
   return resposta
 }
 
@@ -46,6 +46,31 @@ export async function carregar() {
   Object.assign(dados, fila, cadastros, usuarios)
   document.dispatchEvent(new Event('dados'))
 }
+
+// Caixa colorida: verde (certo), amarela (atencao), vermelha (erro) ou cinza (andamento). O ícone repete o sentido da cor.
+const ICONES = {
+  certo: '<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16 9.5"/>',
+  atencao: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  erro: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  andamento: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.2 1.9"/>',
+}
+export function mensagem(alvo, texto, tipo = 'erro') {
+  if (!texto) return alvo.replaceChildren()
+  const caixa = el('span', undefined, { className: 'mensagem' })
+  caixa.dataset.tipo = tipo
+  caixa.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONES[tipo]}</svg>`
+  caixa.append(el('span', texto))
+  alvo.replaceChildren(caixa)
+}
+
+// Resultado da operação, no alto da tela. Fica até a próxima ação, para não confirmar algo que não aconteceu.
+export function avisar(texto, tipo = 'certo') {
+  mensagem($('aviso'), texto, tipo)
+  const fechar = el('button', '×', { type: 'button', title: 'Fechar a mensagem' })
+  fechar.setAttribute('aria-label', 'Fechar a mensagem')
+  $('aviso').firstChild.append(fechar)
+}
+document.addEventListener('click', ({ target }) => { if (target.closest('button')) mensagem($('aviso')) }, true)
 
 // Mostra cada erro junto do seu campo e leva o cursor ao primeiro.
 export function mostrarErros(form, erros = {}) {
@@ -71,7 +96,7 @@ document.addEventListener('input', ({ target }) => {
 export async function gravar(form, botao, acao) {
   const aviso = form.querySelector('.erro-geral')
   botao.disabled = true
-  aviso.textContent = ''
+  mensagem(aviso)
   try {
     await acao()
     form.closest('dialog').close()
@@ -79,7 +104,7 @@ export async function gravar(form, botao, acao) {
     return true
   } catch (erro) {
     mostrarErros(form, erro.erros)
-    aviso.textContent = erro.message
+    mensagem(aviso, erro.message, erro.status === 409 ? 'atencao' : 'erro')
     return false
   } finally {
     botao.disabled = false
