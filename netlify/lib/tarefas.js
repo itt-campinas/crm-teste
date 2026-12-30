@@ -1,7 +1,7 @@
-import { hojeAqui, validarMudanca, validarRegistro } from '../../src/dominio.js'
+import { hojeAqui, SEM_CONVERSA, validarConclusao, validarMudanca, validarRegistro } from '../../src/dominio.js'
 import { anotar, conflito, Desistir, diferencas, invalido, json, soExemplos, transacao } from './comum.js'
 
-const COLUNAS = 'id, pessoa_id, entrada_id, doacao_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
+const COLUNAS = 'id, fila, pessoa_id, entrada_id, doacao_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
 
 export async function fila(pool, usuario, perfil) {
   const [tarefas, equipe, ficticios] = await Promise.all([
@@ -84,6 +84,21 @@ export async function registrar(pool, usuario, entrada) {
       await anotar(con, { registro: dados.pessoa_id, tarefa: nova.id, assunto: descricao, acao: 'criou', usuario })
     }
     return json({ conversa: conversa.id }, 201)
+  })
+}
+
+// Concluir sem conversa, só para completar cadastro. O último contato da pessoa não muda.
+export async function concluir(pool, usuario, id, entrada) {
+  const { dados, erros } = validarConclusao(entrada)
+  if (erros) return invalido(erros)
+  return transacao(pool, async (con) => {
+    const t = await travar(con, id, entrada?.versao)
+    if (t.fila !== SEM_CONVERSA) throw new Desistir(json({ erro: 'Para concluir esta tarefa, registre a conversa.' }, 422))
+    await con.query(
+      `UPDATE tarefas SET situacao = 'Concluída', motivo = $2, responsavel = coalesce(responsavel, $3), versao = versao + 1, alterado_em = now() WHERE id = $1`,
+      [id, dados.nota, usuario])
+    await anotar(con, { registro: t.pessoa_id, tarefa: id, assunto: t.descricao, acao: 'concluiu', usuario, motivo: dados.nota })
+    return json({ tarefa: id })
   })
 }
 

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { somarDias, verificarMensais } from '../netlify/lib/automaticas.js'
+import { anotar } from '../netlify/lib/comum.js'
 import { avisarEquipe } from '../netlify/lib/avisos.js'
 import { responder } from '../netlify/lib/rotas.js'
 import { hojeAqui } from '../src/dominio.js'
@@ -29,11 +30,12 @@ const chegadas = [
   ...combinar(['Financeira', 'Material', 'Serviço / mentoria', 'Equipamento'], ['pessoa', 'empresa'], CUIDA)
     .map(([tipo, doador, cuida]) => ({ porta: 'doação', tipo, doador, cuida, dono: cuida === SAIU ? null : cuida })),
   ...CUIDA.map((cuida) => ({ porta: 'mensal', cuida, dono: cuida === SAIU ? null : cuida })),
+  { porta: 'cadastro', dono: null },
 ]
 
 // ---- O modelo ----
 
-const FILA = { entrada: 'Responder entradas', conversa: 'Retorno aguardado', doação: 'Agradecer', mensal: 'Doação mensal' }
+const FILA = { entrada: 'Responder entradas', conversa: 'Retorno aguardado', doação: 'Agradecer', mensal: 'Doação mensal', cadastro: 'Completar cadastro' }
 const nova = (fila, dono, prazo = null) => ({ fila, dono, sit: 'Aberta', prazo, mudou: 1 })
 const comeco = (c) => ({ tarefas: [nova(FILA[c.porta], c.dono, c.porta === 'conversa' ? COMBINADO : null)], conversas: c.porta === 'conversa' ? 1 : 0, agradecida: false })
 const aberta = (m) => m.tarefas.find((t) => ['Aberta', 'Aguardando'].includes(t.sit))
@@ -43,7 +45,7 @@ function possiveis(m) {
   if (!t) return []
   const daqui = !t.dono ? ['pegar', 'atribuir', 'concluir', 'seguir', 'cancelar']
     : ['concluir', 'seguir', 'adiar', 'transferir', 'cancelar', t.sit === 'Aberta' ? 'esperar' : 'retomar']
-  return [...daqui, ...(t.fila === 'Agradecer' ? ['marcar'] : t.fila === 'Doação mensal' ? ['chegou'] : [])]
+  return [...daqui, ...(t.fila === 'Agradecer' ? ['marcar'] : t.fila === 'Doação mensal' ? ['chegou'] : t.fila === 'Completar cadastro' ? ['completar'] : [])]
 }
 
 function seguir(m, acao, c) {
@@ -61,6 +63,11 @@ function seguir(m, acao, c) {
     t.sit = 'Concluída'
     t.dono ??= EU
     n.conversas++
+  }
+  if (acao === 'completar') {
+    t.sit = 'Concluída'
+    t.dono ??= EU
+    t.semConversa = true
   }
   if (acao === 'marcar' || (t.sit === 'Concluída' && t.fila === 'Agradecer')) n.agradecida = true
   if (acao === 'seguir') n.tarefas.push(nova('Retorno aguardado', OUTRO, COMBINADO))
@@ -127,6 +134,12 @@ async function chegar(c) {
     await pool.query('UPDATE pessoas SET mensal_dia = NULL, mensal_desde = NULL WHERE id = $1', [pessoa])
     return { pessoa }
   }
+  if (c.porta === 'cadastro') {
+    const pessoa = await pessoaNova()
+    const { id } = await um(`INSERT INTO tarefas (pessoa_id, fila, descricao, prazo_original, prazo) VALUES ($1, 'Completar cadastro', 'Falta o telefone', $2, $2) RETURNING id`, pessoa, hoje)
+    await anotar(pool, { registro: pessoa, tarefa: id, assunto: 'Falta o telefone', acao: 'criou', usuario: ADM })
+    return { pessoa }
+  }
   const empresa = c.doador === 'empresa' ? (await um('INSERT INTO empresas (nome) VALUES ($1) RETURNING id', `Empresa ${++contador}`)).id : null
   const pessoa = await pessoaNova({ responsavel: c.cuida, empresa_id: empresa })
   const dados = { recebida_em: hoje, tipo: c.tipo, ...(empresa ? { empresa_id: empresa } : { pessoa_id: pessoa }) }
@@ -152,6 +165,7 @@ async function agir(acao, t, s) {
     retomar: () => mudar({ situacao: 'Aberta' }),
     cancelar: () => mudar({ situacao: 'Cancelada' }),
     concluir: () => conversar(s.pessoa, 'WhatsApp', esta),
+    completar: () => chamar('POST', `concluir/${t.id}`, { versao: t.versao, nota: 'Telefone incluído' }),
     seguir: () => conversar(s.pessoa, 'WhatsApp', esta, OUTRO),
     marcar: async () => chamar('PUT', `doacoes/${t.doacao_id}`, { ...s.dados, agradecida: true, versao: (await um('SELECT versao FROM doacoes WHERE id = $1', t.doacao_id)).versao }),
     chegou: async () => {
@@ -168,7 +182,7 @@ function conferir(tarefas, m, antes) {
   tarefas.forEach((t, i) => {
     if (m.tarefas[i].prazo) assert.equal(t.prazo, m.tarefas[i].prazo)
     if (antes[i]) assert.equal(t.prazo_original, antes[i].prazo_original, 'o prazo original mudou')
-    assert.equal(t.situacao === 'Concluída', t.conclusao_id !== null, 'concluída sem conversa')
+    assert.equal(t.situacao === 'Concluída' && !m.tarefas[i].semConversa, t.conclusao_id !== null, 'concluída sem conversa')
     if (['Cancelada', 'Aguardando'].includes(t.situacao)) assert.ok(t.motivo, 'sem motivo')
   })
   assert.ok(tarefas.filter((t) => ['Aberta', 'Aguardando'].includes(t.situacao)).length <= 1)
@@ -185,6 +199,11 @@ async function percorrer(c, caminho) {
   conferir(tarefas, m, [])
   for (const acao of caminho) {
     const alvo = tarefas.find((t) => ['Aberta', 'Aguardando'].includes(t.situacao))
+    // Fora de "Completar cadastro", não há como concluir sem conversa.
+    if (alvo.fila !== 'Completar cadastro') {
+      assert.equal((await agir('completar', alvo, s)).status, 422)
+      conta.recusas++
+    }
     const r = await agir(acao, alvo, s)
     assert.ok(r.status < 300, `${acao}: ${JSON.stringify(r)}`)
     m = seguir(m, acao, c)
@@ -199,7 +218,7 @@ async function percorrer(c, caminho) {
   if (s.entrada) esperadas.set(s.entrada, situacaoDaEntrada(m.tarefas[0]))
   // Do que terminou não se sai: toda ação sobre uma tarefa encerrada é recusada e nada muda.
   for (const t of tarefas.filter((x) => ['Concluída', 'Cancelada'].includes(x.situacao))) {
-    for (const acao of ['pegar', 'atribuir', 'adiar', 'transferir', 'esperar', 'retomar', 'cancelar', 'concluir', 'seguir']) {
+    for (const acao of ['pegar', 'atribuir', 'adiar', 'transferir', 'esperar', 'retomar', 'cancelar', 'concluir', 'seguir', 'completar']) {
       const r = await agir(acao, { ...t, responsavel: t.responsavel ?? EU }, s)
       assert.ok([409, 422].includes(r.status), `${acao} em tarefa ${t.situacao}: ${r.status}`)
       conta.recusas++
@@ -248,12 +267,15 @@ test('jornadas interrompidas: o que para no meio continua à vista, e alguém é
   const lista = await responder(new Request('http://local/api/cadastros'), EU, pool).then((r) => r.json())
   assert.deepEqual(new Map(lista.entradas.map((e) => [e.id, e.situacao])), new Map([...esperadas].sort((a, b) => b[0] - a[0])))
 
-  const abertas = (await pool.query("SELECT p.nome, t.responsavel FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id WHERE t.situacao IN ('Aberta', 'Aguardando')")).rows
+  const abertas = (await pool.query("SELECT p.nome, t.responsavel, t.fila FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id WHERE t.situacao IN ('Aberta', 'Aguardando')")).rows
   assert.ok(abertas.length > 100)
   const { tarefas } = await responder(new Request('http://local/api/fila'), EU, pool).then((r) => r.json())
   assert.equal(tarefas.length, abertas.length)
   const cartas = {}
   await avisarEquipe(pool, '', async (m) => { cartas[m.to] = m.text }, somarDias(hoje, 15))
-  for (const t of abertas) assert.ok(cartas[t.responsavel ?? ADM].includes(t.nome), `ninguém foi avisado sobre ${t.nome}`)
+  // Os cadastros a completar sem dono vão só como total.
+  const soTotal = (t) => !t.responsavel && t.fila === 'Completar cadastro'
+  for (const t of abertas.filter((x) => !soTotal(x))) assert.ok(cartas[t.responsavel ?? ADM].includes(t.nome), `ninguém foi avisado sobre ${t.nome}`)
+  assert.ok(cartas[ADM].includes(`Cadastros a completar: ${abertas.filter(soTotal).length} sem dono.`))
   ctx.diagnostic(`${chegadas.length} chegadas, ${conta.jornadas} jornadas, ${conta.passos} interações conferidas, ${conta.recusas} ações proibidas recusadas, ${abertas.length} em aberto e avisadas`)
 })

@@ -133,3 +133,21 @@ test('mensal: datas e preenchimento', async () => {
   const vista = (await chamar(A, 'GET', 'cadastros')).pessoas.find((p) => p.id === ana)
   assert.deepEqual([vista.mensal_dia, vista.mensal_valor, vista.ocultos], [5, null, ['mensal_valor']])
 })
+
+test('completar cadastro: conclui sem conversa, sem mudar o último contato, e exige dizer o que foi feito', async () => {
+  const { rows: [t] } = await pool.query(
+    `INSERT INTO tarefas (pessoa_id, fila, descricao, prazo_original, prazo) VALUES ($1, 'Completar cadastro', 'Falta o telefone', $2, $2) RETURNING id, versao`, [ana, hoje])
+  const concluir = (corpo) => chamar(B, 'POST', `concluir/${t.id}`, corpo)
+  const contato = async () => (await chamar(ADM, 'GET', 'cadastros')).pessoas.find((p) => p.id === ana).ultimo_contato
+  const antes = await contato()
+  assert.equal((await concluir({ versao: t.versao, nota: ' ' })).status, 422)
+  assert.equal((await concluir({ versao: t.versao, nota: 'x'.repeat(501) })).status, 422)
+  assert.equal((await concluir({ versao: t.versao + 1, nota: 'Feito' })).status, 409)
+  assert.equal((await concluir({ versao: t.versao, nota: 'Dado não localizado' })).status, 200)
+  assert.equal((await concluir({ versao: t.versao, nota: 'De novo' })).status, 409)
+  const { rows: [depois] } = await pool.query('SELECT situacao, responsavel, motivo, conclusao_id FROM tarefas WHERE id = $1', [t.id])
+  assert.deepEqual(depois, { situacao: 'Concluída', responsavel: B, motivo: 'Dado não localizado', conclusao_id: null })
+  assert.equal(await contato(), antes)
+  // O próprio banco recusa o atalho nas outras filas.
+  await assert.rejects(pool.query("UPDATE tarefas SET fila = 'Agradecer' WHERE id = $1", [t.id]), /tarefas_concluida/)
+})
