@@ -1,7 +1,7 @@
 import { $, api, avisar, carregar, dados, mensagem } from './comum.js'
 
 // Tela Dados e cópia, só do administrador: baixar tudo em uma planilha e, uma única vez, carregar os dados do Airtable.
-const PARTES = { pessoas: 'pessoas', empresas: 'empresas', projetos: 'projetos', doacoes: 'doações' }
+const PARTES = { pessoas: 'pessoas', empresas: 'empresas', projetos: 'projetos', doacoes: 'doações', tarefas: 'tarefas para completar cadastros' }
 const contar = (o) => Object.entries(PARTES).map(([e, nome]) => `${o[e]} ${nome}`).join(', ')
 let pacote = null
 
