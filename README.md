@@ -1,6 +1,6 @@
 # CRM do ITT (teste)
 
-**Versão 1.1, de 30/12/2026 às 2h30.**
+**Versão 1.2, de 30/12/2026 às 3h.**
 
 Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **nunca** contém dados reais.
 
@@ -29,8 +29,15 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 - No aviso aos administradores, as tarefas sem dono da fila “Completar cadastro” viram uma linha com o total. É de propósito: são muitas e esconderiam o que espera resposta.
 - As tarefas automáticas vão para o responsável pelo relacionamento; sem ele, ficam sem dono.
 - Toda entrada nova tem um assunto (`ASSUNTOS`, em `src/dominio.js`) e já cria a tarefa de respondê-la. A situação da entrada vem dessa tarefa.
+- Concluir uma tarefa exige registrar a conversa. A exceção é a fila “Completar cadastro” (`SEM_CONVERSA`, em `src/dominio.js`): basta dizer o que foi feito, e o último contato não muda.
 - A data do último contato vem das conversas; ninguém a digita.
 - Quem salva uma tela desatualizada recebe um aviso, em vez de apagar o trabalho de outra pessoa.
+
+## Segurança
+
+- A API aceita 120 pedidos por minuto de cada endereço (`rateLimit`, em `netlify/functions/api.js`). O que passar disso recebe o erro 429.
+- **O voluntário digital, a IA da fase 2, não pode ser ligado sem as proteções dele.** A lista, com o motivo de cada uma, está em “Segurança”, no documento do projeto. Ela não fica aqui porque este repositório é público.
+- Senhas e chaves ficam só nas variáveis da Netlify, nunca no código.
 
 ## Cópia e carga
 

@@ -182,5 +182,15 @@
     <div class="acoes"><button id="mudar-cancelar" type="button">Voltar</button><button id="mudar-salvar" class="forte">Salvar mudança</button></div>
   </form>
 </dialog>
+
+<dialog id="concluir-cadastro" aria-labelledby="concluir-titulo">
+  <form id="form-concluir" novalidate>
+    <h2 id="concluir-titulo">Concluir sem conversa</h2>
+    <div><div id="concluir-tarefa" class="resumo-tarefa"></div><p class="detalhe">Corrija a ficha antes de concluir. Se você falou com a pessoa, volte e use “Registrar conversa”.</p></div>
+    <label>O que foi feito<input name="nota" maxlength="500" placeholder="Telefone incluído, ou dado não localizado"><span class="erro" data-erro="nota"></span></label>
+    <p class="erro-geral" role="alert"></p>
+    <div class="acoes"><button id="concluir-cancelar" type="button">Voltar</button><button id="concluir-salvar" class="forte">Concluir tarefa</button></div>
+  </form>
+</dialog>
 </body>
 </html>

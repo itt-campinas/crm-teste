@@ -10,7 +10,7 @@ const AJUDA = {
       'É a tela de trabalho do dia e a primeira que abre. Mostra as tarefas em aberto, separadas em Sem dono, Vencidas, Para hoje e Próximas, cada uma com o que fazer. Em “Responder mensagem”, o campo “De” é quem escreveu ao ITT, seguido do assunto e da mensagem. Nas outras, “Falar com” é a pessoa a procurar. “Responsável” é quem, no ITT, cuida da tarefa.',
       'Comece o dia por ela: fale com a pessoa e clique em “Registrar conversa”, marcando a tarefa como concluída. Se não der para fazer, use “Adiar ou transferir”, que pede o motivo e o guarda no histórico. Dá para ver só as suas tarefas ou as de toda a equipe.',
       'O grupo Sem dono aparece para todos: use “Pegar para mim” para assumir a tarefa, ou “Atribuir” para passá-la a alguém. O que passa a noite sem dono é avisado por e-mail aos administradores; os cadastros a completar aparecem ali só como um total.',
-      'As tarefas de completar cadastro vêm da carga do Airtable e nascem sem dono. Pegue só as que pretende resolver nos próximos dias, porque a tarefa que você pega deixa de estar disponível para os outros. Preencher a ficha não encerra a tarefa: é preciso concluí-la.',
+      'As tarefas de completar cadastro vêm da carga do Airtable e nascem sem dono. Pegue só as que pretende resolver nos próximos dias, porque a tarefa que você pega deixa de estar disponível para os outros. Corrija a ficha e clique em “Concluir”, dizendo o que foi feito ou que o dado não foi localizado. Como ninguém falou com a pessoa, a data do último contato não muda. Se falou, use “Registrar conversa”.',
     ],
   },
   entradas: {

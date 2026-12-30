@@ -1,4 +1,5 @@
 import { dados, dataBR, el } from './comum.js'
+import { SEM_CONVERSA } from './dominio.js'
 
 // Como uma tarefa se apresenta. Todo dado leva o nome do que ele é, para quem abre o CRM pela primeira vez.
 const TITULOS = {
@@ -40,6 +41,6 @@ export function campos(linhas) {
 
 // "quem" é o nome da pessoa ou um botão que abre a ficha. Dentro da própria ficha, ele não se repete.
 export const camposDaTarefa = (t, quem) => [
-  campos([...(quem ? [[t.entrada ? 'De' : 'Falar com', quem]] : []), ...assuntoDe(t)]),
+  campos([...(quem ? [[t.entrada ? 'De' : t.fila === SEM_CONVERSA ? 'Ficha' : 'Falar com', quem]] : []), ...assuntoDe(t)]),
   campos(andamentoDe(t)),
 ]
