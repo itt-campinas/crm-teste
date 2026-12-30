@@ -218,7 +218,7 @@ function evento(e, h) {
       li.append(el('p', m.oculto ? `${c.rotulo}: alterado` : `${c.rotulo}: de ${valor(m.de)} para ${valor(m.para)}`))
     }
   }
-  if (h.motivo) li.append(el('p', `Motivo: ${h.motivo}`))
+  if (h.motivo) li.append(el('p', `${h.acao === 'concluiu' ? 'O que foi feito' : 'Motivo'}: ${h.motivo}`))
   return li
 }
 

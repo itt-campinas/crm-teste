@@ -1,5 +1,5 @@
 import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
-import { CANAIS, validarMudanca, validarRegistro } from './dominio.js'
+import { CANAIS, validarConclusao, validarMudanca, validarRegistro } from './dominio.js'
 import { camposDaTarefa, encurtar, tituloDe } from './tarefa.js'
 
 // ---- Registro rápido ----
@@ -108,3 +108,29 @@ formMudar.addEventListener('submit', async (ev) => {
   }
 })
 $('mudar-cancelar').addEventListener('click', () => $('mudar').close())
+
+// ---- Concluir sem conversa: só para completar cadastro ----
+
+const formConcluir = $('form-concluir')
+let aConcluir = null
+
+export function abrirConclusao(t) {
+  aConcluir = t
+  formConcluir.reset()
+  mostrarErros(formConcluir)
+  mensagem(formConcluir.querySelector('.erro-geral'))
+  $('concluir-tarefa').replaceChildren(...camposDaTarefa(t, t.nome))
+  $('concluir-cadastro').showModal()
+}
+
+formConcluir.addEventListener('submit', async (ev) => {
+  ev.preventDefault()
+  const corpo = { versao: aConcluir.versao, nota: formConcluir.elements.nota.value }
+  const { erros } = validarConclusao(corpo)
+  mostrarErros(formConcluir, erros ?? {})
+  if (erros) return
+  if (await gravar(formConcluir, $('concluir-salvar'), () => api(`concluir/${aConcluir.id}`, { metodo: 'POST', corpo }))) {
+    avisar(`Tarefa de ${aConcluir.nome} concluída.`)
+  }
+})
+$('concluir-cancelar').addEventListener('click', () => $('concluir-cadastro').close())

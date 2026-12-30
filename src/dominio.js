@@ -72,6 +72,17 @@ export function validarMudanca(entrada, hoje, atual) {
   return { dados, erros: ouNulo(erros) }
 }
 
+// Só a tarefa de completar cadastro se conclui sem conversa: mexer na ficha não é falar com a pessoa.
+export const SEM_CONVERSA = 'Completar cadastro'
+
+export function validarConclusao(entrada) {
+  const nota = texto(entrada?.nota)
+  const erros = {}
+  if (!nota) erros.nota = 'Diga o que foi feito, ou que o dado não foi localizado.'
+  else if ([...nota].length > 500) erros.nota = 'Use no máximo 500 caracteres.'
+  return { dados: { nota }, erros: ouNulo(erros) }
+}
+
 // Algo que chegou ao ITT, de alguém já cadastrado ou de um contato novo.
 export function validarEntrada(entrada, hoje) {
   const erros = {}

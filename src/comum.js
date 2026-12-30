@@ -43,6 +43,7 @@ export async function api(caminho, { metodo = 'GET', corpo, arquivo = false } = 
     for (const d of document.querySelectorAll('dialog[open]')) d.close()
     aoPerderSessao('Sua sessão terminou. Entre de novo.')
   }
+  if (r.status === 429) resposta.erro = 'Foram muitos pedidos em pouco tempo. Espere um minuto e tente de novo.'
   if (!r.ok) throw Object.assign(new Error(resposta.erro ?? 'Algo deu errado. Tente de novo.'), resposta, { status: r.status })
   return resposta
 }

@@ -19,6 +19,7 @@ const ROTAS = {
   'POST carga': (c) => carregar(c.pool, c.usuario, c.perfil, c.entrada),
   'POST copia': (c) => copiar(c.pool, c.usuario, c.perfil),
   'POST pegar/id': (c) => tarefas.pegar(c.pool, c.usuario, c.id),
+  'POST concluir/id': (c) => tarefas.concluir(c.pool, c.usuario, c.id, c.entrada),
   'GET usuarios': (c) => listarUsuarios(c.pool, c.perfil),
   'POST usuarios': (c) => salvarUsuario(c.pool, c.usuario, c.perfil, c.entrada, true, c.criarAcesso),
   'PUT usuarios': (c) => salvarUsuario(c.pool, c.usuario, c.perfil, c.entrada, false),

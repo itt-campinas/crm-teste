@@ -1,7 +1,8 @@
 import { $, api, avisar, carregar, dados, dataBR, el } from './comum.js'
 import { abrirFicha } from './cadastros.js'
 import { paginador } from './paginas.js'
-import { abrirMudanca, abrirRegistro } from './registro.js'
+import { SEM_CONVERSA } from './dominio.js'
+import { abrirConclusao, abrirMudanca, abrirRegistro } from './registro.js'
 import { camposDaTarefa, tituloDe } from './tarefa.js'
 
 function botaoPegar(t) {
@@ -25,11 +26,14 @@ function item(t) {
   const nome = el('button', t.nome, { type: 'button', className: 'ligacao' })
   nome.addEventListener('click', () => abrirFicha('pessoas', dados.pessoas.find((p) => p.id === t.pessoa_id)))
   const acoes = el('div', undefined, { className: 'acoes' })
-  const registrar = el('button', 'Registrar conversa', { type: 'button', className: 'forte' })
+  const deCadastro = t.fila === SEM_CONVERSA
+  const registrar = el('button', 'Registrar conversa', { type: 'button', className: deCadastro ? '' : 'forte' })
   registrar.addEventListener('click', () => abrirRegistro({ pessoa: t.pessoa_id, tarefa: t.id }))
   const mudar = el('button', t.responsavel ? 'Adiar ou transferir' : 'Atribuir', { type: 'button' })
   mudar.addEventListener('click', () => abrirMudanca(t))
-  acoes.append(mudar, t.responsavel ? registrar : botaoPegar(t))
+  const concluir = el('button', 'Concluir', { type: 'button', className: 'forte' })
+  concluir.addEventListener('click', () => abrirConclusao(t))
+  acoes.append(mudar, ...(!t.responsavel ? [botaoPegar(t)] : deCadastro ? [registrar, concluir] : [registrar]))
   li.append(el('h3', tituloDe(t)), ...camposDaTarefa(t, nome), acoes)
   return li
 }

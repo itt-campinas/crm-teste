@@ -2,7 +2,11 @@ import { getDatabase } from '@netlify/database'
 import { admin, getUser, verifyRequestOrigin } from '@netlify/identity'
 import { responder } from '../lib/rotas.js'
 
-export const config = { path: '/api/*' }
+// Limite por endereço de origem, folgado para o uso normal: segura robôs e programas em laço antes de gastarem créditos.
+export const config = {
+  path: '/api/*',
+  rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+}
 
 // Abre a conta de login. A pessoa entra com o Google ou cria a própria senha em "Esqueci a senha":
 // a senha inicial é aleatória, e ninguém a conhece.
