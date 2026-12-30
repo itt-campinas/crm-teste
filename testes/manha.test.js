@@ -42,3 +42,27 @@ test('manhã: a falha de um não impede o outro, e só ele é tentado de novo', 
   await avisarEquipe(pool, '', async (m) => { depois.push(m.to) }, HOJE)
   assert.deepEqual(depois, ['a@itt.test'])
 })
+
+test('manhã: cadastros a completar sem dono viram uma linha, e o resto continua um a um', async () => {
+  await pool.query("UPDATE usuarios SET perfil = 'Administrador' WHERE email = 'c@itt.test'")
+  const { rows: [{ id }] } = await pool.query('SELECT min(id) AS id FROM pessoas')
+  const solta = (fila, descricao) => pool.query(
+    `INSERT INTO tarefas (pessoa_id, fila, descricao, prazo_original, prazo, criado_em) VALUES ($1, $2, $3, '2027-03-20', '2027-03-20', '2027-03-08')`, [id, fila, descricao])
+  for (let i = 0; i < 3; i++) await solta('Completar cadastro', 'Falta o e-mail')
+  const receber = async (dia) => {
+    const enviados = []
+    await avisarEquipe(pool, '', async (m) => { enviados.push(m) }, dia)
+    return enviados
+  }
+  let c = (await receber('2027-03-09')).find((m) => m.to === 'c@itt.test')
+  assert.equal(c.subject, 'CRM do ITT: 3 cadastros a completar')
+  assert.match(c.text, /Cadastros a completar: 3 sem dono\./)
+  assert.doesNotMatch(c.text, /SEM DONO|Falta o e-mail/)
+  await solta('Responder entradas', 'Responder mensagem')
+  const todos = await receber('2027-03-11')
+  c = todos.find((m) => m.to === 'c@itt.test')
+  assert.equal(c.subject, 'CRM do ITT: 1 tarefa para hoje, 1 sem dono e 3 cadastros a completar')
+  assert.match(c.text, /SEM DONO[^\n]*\n\nPessoa: Ana Exemplo\nTarefa: Responder mensagem/)
+  // Quem não é administrador não recebe o total.
+  assert.ok(todos.filter((m) => m.to !== 'c@itt.test').every((m) => !/completar/.test(m.text)))
+})

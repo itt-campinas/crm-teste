@@ -1,6 +1,6 @@
 # CRM do ITT (teste)
 
-**Versão 1.0, de 28/12/2026 às 15h20.**
+**Versão 1.1, de 30/12/2026 às 2h30.**
 
 Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **nunca** contém dados reais.
 
@@ -26,6 +26,7 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 - Doação mensal combinada (dia e início, na ficha da pessoa) que não aparece em 5 dias cria uma tarefa por vencimento. Registrar a doação encerra a tarefa.
 - Nenhuma tarefa aberta fica com quem saiu: desativar o usuário deixa as tarefas dele sem dono. Corrigir o doador move a tarefa de agradecer; desmarcar “agradecida” a reabre.
 - Antes dos avisos das 8h, a `ronda` procura o que ficou solto: tarefas de inativos, doações mensais sem registro e doações recentes sem agradecimento.
+- No aviso aos administradores, as tarefas sem dono da fila “Completar cadastro” viram uma linha com o total. É de propósito: são muitas e esconderiam o que espera resposta.
 - As tarefas automáticas vão para o responsável pelo relacionamento; sem ele, ficam sem dono.
 - Toda entrada nova tem um assunto (`ASSUNTOS`, em `src/dominio.js`) e já cria a tarefa de respondê-la. A situação da entrada vem dessa tarefa.
 - A data do último contato vem das conversas; ninguém a digita.
@@ -36,6 +37,7 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 - **Dados e cópia**, em Mais, só aparece para o administrador.
 - **Baixar cópia dos dados** (`netlify/lib/copia.js`) gera um `.xlsx` com uma aba por tabela, com CPF e valores. Cada cópia baixada fica no histórico. Tabela nova precisa entrar em `TABELAS`, e um teste avisa se for esquecida.
 - **A carga do Airtable** (`netlify/lib/carga.js`) é feita uma única vez. Apaga os exemplos, confere quantidades e soma das doações, e grava tudo ou nada.
+- O arquivo da carga traz também `tarefas`: `{ pessoa, descricao, dias }`, no máximo uma por pessoa. Elas nascem sem dono, na fila “Completar cadastro”, com o prazo contado do dia da carga. A lista é obrigatória, mesmo vazia, porque a carga não se repete.
 - A faixa de ambiente de teste e a nota nos e-mails somem sozinhas depois da carga.
 - A Netlify também copia o banco todos os dias. Para recuperar: Data & Storage, Database, Backups, Restore.
 

@@ -9,7 +9,8 @@ const AJUDA = {
     textos: [
       'É a tela de trabalho do dia e a primeira que abre. Mostra as tarefas em aberto, separadas em Sem dono, Vencidas, Para hoje e Próximas, cada uma com o que fazer. Em “Responder mensagem”, o campo “De” é quem escreveu ao ITT, seguido do assunto e da mensagem. Nas outras, “Falar com” é a pessoa a procurar. “Responsável” é quem, no ITT, cuida da tarefa.',
       'Comece o dia por ela: fale com a pessoa e clique em “Registrar conversa”, marcando a tarefa como concluída. Se não der para fazer, use “Adiar ou transferir”, que pede o motivo e o guarda no histórico. Dá para ver só as suas tarefas ou as de toda a equipe.',
-      'O grupo Sem dono aparece para todos: use “Pegar para mim” para assumir a tarefa, ou “Atribuir” para passá-la a alguém. O que passa a noite sem dono é avisado por e-mail aos administradores.',
+      'O grupo Sem dono aparece para todos: use “Pegar para mim” para assumir a tarefa, ou “Atribuir” para passá-la a alguém. O que passa a noite sem dono é avisado por e-mail aos administradores; os cadastros a completar aparecem ali só como um total.',
+      'As tarefas de completar cadastro vêm da carga do Airtable e nascem sem dono. Pegue só as que pretende resolver nos próximos dias, porque a tarefa que você pega deixa de estar disponível para os outros. Preencher a ficha não encerra a tarefa: é preciso concluí-la.',
     ],
   },
   entradas: {
@@ -80,7 +81,7 @@ const AJUDA = {
     icone: '<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/>',
     textos: [
       'Só o administrador vê esta aba. “Baixar cópia dos dados” gera uma planilha com tudo o que está no CRM, uma aba para cada cadastro, que abre no Excel ou no Google Planilhas. É uma segurança a mais, além das cópias diárias da Netlify. Como contém CPF, guarde-a na pasta restrita do Drive.',
-      'A carga dos dados do Airtable também é feita aqui, uma única vez. Ela apaga os exemplos fictícios e, se houver qualquer problema no arquivo, não grava nada.',
+      'A carga dos dados do Airtable também é feita aqui, uma única vez. Ela apaga os exemplos fictícios e, se houver qualquer problema no arquivo, não grava nada. Junto com os dados, cria as tarefas, sem dono, para completar as fichas em que falta algo.',
     ],
   },
   registrar: {
