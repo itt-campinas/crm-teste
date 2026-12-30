@@ -14,9 +14,10 @@ export async function enviarPeloGmail(mensagem) {
   }).sendMail({ from: { name: 'CRM do ITT', address: user }, ...mensagem })
 }
 
+const juntar = (partes) => partes.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' e $1')
 const contar = (n) => `${n} ${n === 1 ? 'tarefa aberta' : 'tarefas abertas'}`
 
-export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), semDono = [], ficticios = false) {
+export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), semDono = [], ficticios = false, completar = 0) {
   const grupos = [
     ['SEM DONO, À ESPERA DE ALGUÉM', semDono],
     ['VENCIDAS', tarefas.filter((t) => t.prazo < hoje)],
@@ -29,6 +30,8 @@ export function montar(tarefas, hoje, endereco, total = contar(tarefas.length), 
       `Você tem ${total}.`,
       ...grupos.map(([titulo, lista]) =>
         [titulo, ...lista.map((t) => `Pessoa: ${t.nome}\nTarefa: ${t.descricao}\nPrazo: ${dataBR(t.prazo)}`)].join('\n\n')),
+      // São muitas e sem urgência: uma a uma, esconderiam o que espera resposta.
+      ...(completar ? [`Cadastros a completar: ${completar} sem dono.`] : []),
       `Para registrar a conversa ou adiar, abra a sua fila:\n${endereco}`,
       ...(ficticios ? ['Ambiente de teste, com pessoas fictícias.'] : []),
     ].join('\n\n'),
@@ -65,11 +68,13 @@ export async function avisarEquipe(pool, endereco, enviar, hoje = hojeAqui()) {
       ORDER BY t.prazo, t.id`, [hoje])
   const pessoas = Map.groupBy(rows, (t) => t.responsavel)
   // O que passou a noite sem dono vai para os administradores, que fazem o papel de coordenador.
-  const { rows: semDono } = await pool.query(
-    `SELECT p.nome, t.descricao, t.prazo::text FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id
+  const { rows: soltasTodas } = await pool.query(
+    `SELECT t.fila, p.nome, t.descricao, t.prazo::text FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id
       WHERE t.responsavel IS NULL AND t.situacao IN ('Aberta', 'Aguardando')
         AND (t.criado_em AT TIME ZONE 'America/Sao_Paulo')::date < $1 ORDER BY t.prazo, t.id`, [hoje])
-  const { rows: administradores } = semDono.length ? await pool.query(
+  const semDono = soltasTodas.filter((t) => t.fila !== 'Completar cadastro')
+  const aCompletar = soltasTodas.length - semDono.length
+  const { rows: administradores } = soltasTodas.length ? await pool.query(
     `SELECT email FROM usuarios WHERE perfil = 'Administrador' AND ativo
         AND ultimo_aviso IS DISTINCT FROM $1 AND email NOT LIKE '%@example.com'`, [hoje]) : { rows: [] }
   const coordenam = new Set(administradores.map((u) => u.email))
@@ -78,9 +83,13 @@ export async function avisarEquipe(pool, endereco, enviar, hoje = hojeAqui()) {
   const resultados = await Promise.allSettled(destinos.map(async (email) => {
     const tarefas = pessoas.get(email) ?? []
     const soltas = coordenam.has(email) ? semDono : []
+    const completar = coordenam.has(email) ? aCompletar : 0
     const n = tarefas.length
-    const total = [n && `${n} ${n === 1 ? 'tarefa' : 'tarefas'} para hoje`, soltas.length && `${soltas.length} sem dono`].filter(Boolean).join(' e ')
-    await enviar({ to: email, ...montar(tarefas, hoje, endereco, total, soltas, ficticios) })
+    const total = juntar([
+      n && `${n} ${n === 1 ? 'tarefa' : 'tarefas'} para hoje`, soltas.length && `${soltas.length} sem dono`,
+      completar && `${completar} ${completar === 1 ? 'cadastro' : 'cadastros'} a completar`,
+    ])
+    await enviar({ to: email, ...montar(tarefas, hoje, endereco, total, soltas, ficticios, completar) })
     await pool.query('UPDATE usuarios SET ultimo_aviso = $2 WHERE email = $1', [email, hoje])
   }))
   const falhas = resultados.filter((r) => r.status === 'rejected')
