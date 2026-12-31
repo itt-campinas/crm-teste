@@ -168,6 +168,18 @@
   </form>
 </dialog>
 
+<dialog id="responder" aria-labelledby="responder-titulo">
+  <form id="form-responder" novalidate>
+    <h2 id="responder-titulo">Responder por e-mail</h2>
+    <p id="responder-para" class="detalhe"></p>
+    <div id="responder-mensagem" class="citacao"></div>
+    <label>Sua resposta<textarea name="texto" rows="8" maxlength="2000" placeholder="Olá! Obrigado pelo contato."></textarea><span class="erro" data-erro="texto"></span></label>
+    <p class="detalhe">O seu nome e o do instituto vão no fim, e a mensagem recebida, logo abaixo. Se ficar algo pendente, registre depois o próximo passo em “Registrar conversa”.</p>
+    <p class="erro-geral" role="alert"></p>
+    <div class="acoes"><button id="responder-cancelar" type="button">Voltar</button><button id="responder-enviar" class="forte">Enviar e concluir</button></div>
+  </form>
+</dialog>
+
 <dialog id="mudar" aria-labelledby="mudar-titulo">
   <form id="form-mudar" novalidate>
     <h2 id="mudar-titulo">Adiar ou transferir</h2>
