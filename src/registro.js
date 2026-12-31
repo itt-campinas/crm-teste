@@ -1,6 +1,6 @@
 import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
-import { CANAIS, validarConclusao, validarMudanca, validarRegistro } from './dominio.js'
-import { camposDaTarefa, encurtar, tituloDe } from './tarefa.js'
+import { CANAIS, protocolo, validarConclusao, validarMudanca, validarRegistro, validarResposta } from './dominio.js'
+import { camposDaTarefa, emLinha, encurtar, tituloDe } from './tarefa.js'
 
 // ---- Registro rápido ----
 
@@ -15,7 +15,7 @@ function mostrarTarefas(marcada) {
   $('concluir-lista').replaceChildren(...abertas.map((t) => {
     const l = el('label', undefined, { className: 'marca' })
     const c = el('input', undefined, { type: 'checkbox', name: 'tarefa', value: t.id, checked: t.id === marcada })
-    l.append(c, el('span', `${tituloDe(t)}, até ${dataBR(t.prazo)}. ${t.entrada ? 'Mensagem' : 'O que fazer'}: ${encurtar(t.entrada?.conteudo ?? t.descricao, 120)}`))
+    l.append(c, el('span', `${tituloDe(t)}, até ${dataBR(t.prazo)}. ${t.entrada ? 'Mensagem' : 'O que fazer'}: ${encurtar(emLinha(t.entrada?.conteudo ?? t.descricao), 120)}`))
     return l
   }))
   mensagem($('sem-permissao'), !pessoa || pessoa.pode_contatar === true ? '' : pessoa.pode_contatar === false
@@ -134,3 +134,32 @@ formConcluir.addEventListener('submit', async (ev) => {
   }
 })
 $('concluir-cancelar').addEventListener('click', () => $('concluir-cadastro').close())
+
+// ---- Responder por e-mail: envia, registra a conversa e conclui a tarefa ----
+
+const formResponder = $('form-responder')
+let aResponder = null
+
+export function abrirResposta(t, email) {
+  aResponder = { t, email, envio: crypto.randomUUID() }
+  formResponder.reset()
+  mostrarErros(formResponder)
+  mensagem(formResponder.querySelector('.erro-geral'))
+  $('responder-para').textContent = `Para ${t.nome}, em ${email}. Protocolo ${protocolo(t.entrada.id)}.`
+  $('responder-mensagem').textContent = t.entrada.conteudo
+  $('responder').showModal()
+  formResponder.elements.texto.focus()
+}
+
+formResponder.addEventListener('submit', async (ev) => {
+  ev.preventDefault()
+  const { t, email, envio } = aResponder
+  const corpo = { envio, versao: t.versao, texto: formResponder.elements.texto.value }
+  const { erros } = validarResposta(corpo)
+  mostrarErros(formResponder, erros ?? {})
+  if (erros) return
+  if (await gravar(formResponder, $('responder-enviar'), () => api(`responder/${t.id}`, { metodo: 'POST', corpo }))) {
+    avisar(`Resposta enviada para ${email}. A conversa foi registrada, e a tarefa, concluída.`)
+  }
+})
+$('responder-cancelar').addEventListener('click', () => $('responder').close())

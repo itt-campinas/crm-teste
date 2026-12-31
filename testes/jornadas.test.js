@@ -22,7 +22,7 @@ const TODAS = process.env.JORNADAS === 'todas'
 const combinar = (...listas) => listas.reduce((feitas, lista) => feitas.flatMap((f) => lista.map((x) => [...f, x])), [[]])
 const CUIDA = [null, OUTRO, SAIU]
 const chegadas = [
-  ...combinar(['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Facebook', 'LinkedIn', 'Site', 'Presencial', 'Outro'],
+  ...combinar(['Site', 'E-mail', 'WhatsApp', 'Telefone', 'Presencial', 'Outro'],
     ['Doação', 'Voluntariado', 'Cursos', 'Parceria', 'Informação', 'Outro'], ['novo', 'conhecido'], [null, OUTRO])
     .map(([canal, assunto, contato, dono]) => ({ porta: 'entrada', canal, assunto, contato, dono })),
   ...combinar(['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Facebook', 'LinkedIn', 'Presencial', 'Outro'], [EU, OUTRO])

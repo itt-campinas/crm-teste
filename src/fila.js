@@ -2,7 +2,7 @@ import { $, api, avisar, carregar, dados, dataBR, el } from './comum.js'
 import { abrirFicha } from './cadastros.js'
 import { paginador } from './paginas.js'
 import { SEM_CONVERSA } from './dominio.js'
-import { abrirConclusao, abrirMudanca, abrirRegistro } from './registro.js'
+import { abrirConclusao, abrirMudanca, abrirRegistro, abrirResposta } from './registro.js'
 import { camposDaTarefa, tituloDe } from './tarefa.js'
 
 function botaoPegar(t) {
@@ -23,17 +23,21 @@ function botaoPegar(t) {
 
 function item(t) {
   const li = el('li')
+  const pessoa = dados.pessoas.find((p) => p.id === t.pessoa_id)
   const nome = el('button', t.nome, { type: 'button', className: 'ligacao' })
-  nome.addEventListener('click', () => abrirFicha('pessoas', dados.pessoas.find((p) => p.id === t.pessoa_id)))
+  nome.addEventListener('click', () => abrirFicha('pessoas', pessoa))
   const acoes = el('div', undefined, { className: 'acoes' })
   const deCadastro = t.fila === SEM_CONVERSA
-  const registrar = el('button', 'Registrar conversa', { type: 'button', className: deCadastro ? '' : 'forte' })
+  const porEmail = Boolean(t.entrada && pessoa?.email)
+  const responder = el('button', 'Responder por e-mail', { type: 'button', className: 'forte' })
+  responder.addEventListener('click', () => abrirResposta(t, pessoa.email))
+  const registrar = el('button', 'Registrar conversa', { type: 'button', className: deCadastro || porEmail ? '' : 'forte' })
   registrar.addEventListener('click', () => abrirRegistro({ pessoa: t.pessoa_id, tarefa: t.id }))
   const mudar = el('button', t.responsavel ? 'Adiar ou transferir' : 'Atribuir', { type: 'button' })
   mudar.addEventListener('click', () => abrirMudanca(t))
   const concluir = el('button', 'Concluir', { type: 'button', className: 'forte' })
   concluir.addEventListener('click', () => abrirConclusao(t))
-  acoes.append(mudar, ...(!t.responsavel ? [botaoPegar(t)] : deCadastro ? [registrar, concluir] : [registrar]))
+  acoes.append(mudar, ...(!t.responsavel ? [botaoPegar(t)] : deCadastro ? [registrar, concluir] : porEmail ? [registrar, responder] : [registrar]))
   li.append(el('h3', tituloDe(t)), ...camposDaTarefa(t, nome), acoes)
   return li
 }
