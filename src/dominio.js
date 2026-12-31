@@ -1,7 +1,7 @@
 // Regras usadas tanto pela tela quanto pelo servidor.
-export const CANAIS = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Presencial', 'Outro']
+export const CANAIS = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Facebook', 'LinkedIn', 'Presencial', 'Outro']
 // Pelo site chega um pedido, mas não se conversa.
-export const CANAIS_ENTRADA = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Site', 'Presencial', 'Outro']
+export const CANAIS_ENTRADA = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Facebook', 'LinkedIn', 'Site', 'Presencial', 'Outro']
 export const ASSUNTOS = ['Doação', 'Voluntariado', 'Cursos', 'Parceria', 'Informação', 'Outro']
 export const PERFIS = ['Equipe', 'Captação', 'Administrador']
 export const FILAS = ['Responder entradas', 'Agradecer', 'Primeiro contato', 'Retorno aguardado', 'Completar cadastro', 'Doação mensal']
