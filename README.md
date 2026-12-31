@@ -1,6 +1,6 @@
 # CRM do ITT (teste)
 
-**Versão 1.3, de 31/12/2026 às 18h.**
+**Versão 1.4, de 31/12/2026 às 19h.**
 
 Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **nunca** contém dados reais.
 
@@ -10,6 +10,7 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 | Cadastros e seus campos | `src/entidades.js`, usado pela tela e pelo servidor |
 | Regras das conversas, tarefas, entradas e usuários | `src/dominio.js` |
 | Servidor | `netlify/functions/` e `netlify/lib/` |
+| Formulários do site | `netlify/lib/formularios.js` (campos) e `netlify/lib/site.js` (o que acontece com eles). As páginas ficam no repositório `site-piloto` |
 | Banco (Postgres da Netlify) | `netlify/database/migrations/` |
 | Envio de e-mail | Gmail, com `EMAIL_USUARIO` e `EMAIL_SENHA` (senha de app) nas variáveis da Netlify |
 | Login | Netlify Identity, só por convite |
@@ -28,6 +29,11 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 - Antes dos avisos das 8h, a `ronda` procura o que ficou solto: tarefas de inativos, doações mensais sem registro e doações recentes sem agradecimento.
 - No aviso aos administradores, as tarefas sem dono da fila “Completar cadastro” viram uma linha com o total. É de propósito: são muitas e esconderiam o que espera resposta.
 - As tarefas automáticas vão para o responsável pelo relacionamento; sem ele, ficam sem dono.
+- Os cinco formulários do site (contato, voluntário, padrinho, parceiro e doador) viram entrada na hora, com a tarefa de responder em dois dias úteis. A pessoa recebe um e-mail com o protocolo, que é o número da entrada (`protocolo()`, em `src/dominio.js`). A inscrição em cursos fica no Google Forms, de propósito: é um processo de seleção, ainda não mapeado.
+- Quem já tem ficha não a tem alterada pelo formulário, porque qualquer um pode digitar o e-mail de outra pessoa. O nome e o celular informados ficam no texto da entrada. O parceiro também não cria a empresa: alguém confere antes.
+- Quem pede só notícias fica registrado, mas não ocupa a fila: a tarefa já nasce encerrada.
+- “Responder por e-mail” envia, registra a conversa e conclui a tarefa. Se o envio falhar, nada é gravado. A réplica da pessoa vai para o e-mail de contato, e não para o CRM, até a caixa ser integrada.
+- Rede social não é porta de entrada (`CANAIS_ENTRADA`), mas é canal de conversa (`CANAIS`) e origem da ficha.
 - Toda entrada nova tem um assunto (`ASSUNTOS`, em `src/dominio.js`) e já cria a tarefa de respondê-la. A situação da entrada vem dessa tarefa.
 - Concluir uma tarefa exige registrar a conversa. A exceção é a fila “Completar cadastro” (`SEM_CONVERSA`, em `src/dominio.js`): basta dizer o que foi feito, e o último contato não muda.
 - A data do último contato vem das conversas; ninguém a digita.
@@ -37,6 +43,10 @@ Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **n
 
 - A API aceita 120 pedidos por minuto de cada endereço (`rateLimit`, em `netlify/functions/api.js`). O que passar disso recebe o erro 429.
 - **O voluntário digital, a IA da fase 2, não pode ser ligado sem as proteções dele.** A lista, com o motivo de cada uma, está em “Segurança”, no documento do projeto. Ela não fica aqui porque este repositório é público.
+- `/site/entrada` é a única porta aberta ao público. Só grava, não lê nem informa se a pessoa já tem ficha. Aceita 5 envios por minuto de cada endereço, só a partir do site (`ORIGENS`), e no máximo 200 entradas e 40 e-mails por hora (`LIMITES`, em `netlify/lib/site.js`). Acima disso, os e-mails param primeiro, e as entradas continuam.
+- Robôs simples caem numa armadilha: um campo invisível e um tempo mínimo de 3 segundos. É de propósito que não haja um serviço de verificação externo: seria mais um fornecedor. Se o spam passar, é o próximo passo.
+- O e-mail automático não repete nada do que a pessoa digitou. Senão, serviria para mandar propaganda a terceiros em nome do ITT.
+- Todo dado vai para o banco como parâmetro, nunca dentro do comando SQL. `testes/site.test.js` tenta ataques em cada campo a cada `npm test`.
 - Senhas e chaves ficam só nas variáveis da Netlify, nunca no código.
 
 ## Cópia e carga
@@ -103,6 +113,8 @@ Uma mudança só está pronta quando tudo o que a espelha mudou junto, no mesmo 
 | Coluna de uma tabela | A cópia e a restauração, que leem as colunas do banco | Tipo de dado que a planilha não sabe levar e trazer | Ajuda da tela, este LEIA-ME, documento do projeto |
 | Tabela | | Falta na cópia, na restauração, no ensaio ou no `RESTAURAR.md` | A lista de tabelas do documento do projeto |
 | Regra ou caminho de uma tarefa | | Diferença entre o CRM e o modelo de `testes/jornadas.test.js` | Ajuda da tela, Regras deste LEIA-ME, documento do projeto e, se for lição de método, o guia |
+| Campo ou opção de um formulário do site | | Resposta de “Como conheceu” sem origem na ficha | `formulario-*.html`, no `site-piloto`, e `netlify/lib/formularios.js`, juntos |
+| Endereço do site ou do CRM | | | `ORIGENS`, em `netlify/lib/site.js`, e `DESTINO`, em `formulario.js`, no `site-piloto` |
 | Lista de opções, como assunto e canal | As telas e os filtros | Opção que o banco não aceita | A migração que a libera |
 | Tela ou texto da tela | | | Ajuda da tela e, se for citada, o `RESTAURAR.md` |
 | Comando ou mensagem da restauração | | | `RESTAURAR.md` |

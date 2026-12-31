@@ -1,4 +1,5 @@
-import { hojeAqui, SEM_CONVERSA, validarConclusao, validarMudanca, validarRegistro } from '../../src/dominio.js'
+import { hojeAqui, protocolo, SEM_CONVERSA, validarConclusao, validarMudanca, validarRegistro, validarResposta } from '../../src/dominio.js'
+import { montarResposta } from './avisos.js'
 import { anotar, conflito, Desistir, diferencas, invalido, json, soExemplos, transacao } from './comum.js'
 
 const COLUNAS = 'id, fila, pessoa_id, entrada_id, doacao_id, descricao, responsavel, prazo::text, prazo_original::text, situacao, motivo, versao'
@@ -8,7 +9,7 @@ export async function fila(pool, usuario, perfil) {
     pool.query(
       `SELECT t.id, t.pessoa_id, t.doacao_id, p.nome, t.fila, t.descricao, t.responsavel, u.nome AS responsavel_nome,
               t.prazo::text, t.prazo_original::text, t.situacao, t.motivo, t.versao,
-              CASE WHEN e.id IS NOT NULL THEN json_build_object('canal', e.canal, 'assunto', e.assunto, 'conteudo', e.conteudo, 'recebida_em', e.recebida_em) END AS entrada
+              CASE WHEN e.id IS NOT NULL THEN json_build_object('id', e.id, 'autor', e.autor, 'confirmada', e.confirmada_em IS NOT NULL, 'canal', e.canal, 'assunto', e.assunto, 'conteudo', e.conteudo, 'recebida_em', e.recebida_em) END AS entrada
          FROM tarefas t JOIN pessoas p ON p.id = t.pessoa_id LEFT JOIN usuarios u ON u.email = t.responsavel LEFT JOIN entradas e ON e.id = t.entrada_id
         WHERE t.situacao IN ('Aberta', 'Aguardando') ORDER BY t.prazo, t.id`),
     pool.query('SELECT email, nome FROM usuarios WHERE ativo ORDER BY lower(nome)'),
@@ -52,7 +53,8 @@ export async function pegar(pool, usuario, id) {
 }
 
 // Conversa, conclusão das tarefas e próximo passo: ou grava tudo, ou não grava nada.
-export async function registrar(pool, usuario, entrada) {
+// "porUltimo" roda depois de tudo gravado e antes de confirmar: se falhar, nada fica.
+export async function registrar(pool, usuario, entrada, porUltimo) {
   const hoje = hojeAqui()
   const { dados, erros } = validarRegistro(entrada, hoje)
   if (erros) return invalido(erros)
@@ -83,7 +85,29 @@ export async function registrar(pool, usuario, entrada) {
         [dados.pessoa_id, conversa.id, qual, descricao, responsavel, prazo])
       await anotar(con, { registro: dados.pessoa_id, tarefa: nova.id, assunto: descricao, acao: 'criou', usuario })
     }
+    await porUltimo?.()
     return json({ conversa: conversa.id }, 201)
+  })
+}
+
+// Responder por e-mail sem sair do CRM: envia, registra a conversa e conclui a tarefa.
+export async function responderPorEmail(pool, usuario, id, entrada, enviar) {
+  const { dados, erros } = validarResposta(entrada)
+  if (erros) return invalido(erros)
+  const { rows: [t] } = await pool.query(
+    `SELECT t.pessoa_id, e.id AS entrada, e.conteudo, e.recebida_em::text, p.email, (SELECT nome FROM usuarios WHERE email = $2) AS autor
+       FROM tarefas t JOIN entradas e ON e.id = t.entrada_id JOIN pessoas p ON p.id = t.pessoa_id WHERE t.id = $1`, [id, usuario])
+  if (!t) return json({ erro: 'Só se responde por aqui a tarefa que veio de uma entrada.' }, 422)
+  if (!t.email) return json({ erro: 'Esta pessoa não tem e-mail na ficha. Inclua o e-mail ou responda por outro meio.' }, 422)
+  return registrar(pool, usuario, {
+    envio: entrada.envio, pessoa_id: t.pessoa_id, canal: 'E-mail', data: hojeAqui(), resumo: dados.texto, concluir: [{ id, versao: entrada.versao }], pendencia: 'nao',
+  }, async () => {
+    try {
+      await enviar({ to: { name: '', address: t.email }, publico: true, ...montarResposta({ ...t, numero: protocolo(t.entrada), texto: dados.texto }) })
+    } catch (erro) {
+      console.error('Falha no envio da resposta:', erro.code ?? erro.message, erro.responseCode ?? '')
+      throw new Desistir(json({ erro: erro.semConta ? 'O envio de e-mail ainda não foi configurado.' : 'O e-mail não foi enviado, e a tarefa continua aberta. Tente de novo em instantes.' }, erro.semConta ? 503 : 502))
+    }
   })
 }
 

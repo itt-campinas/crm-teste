@@ -1,6 +1,6 @@
 # Restaurar o CRM do ITT a partir da planilha
 
-**Versão 1.0, de 28/12/2026 às 15h20.**
+**Versão 1.1, de 31/12/2026 às 19h.**
 
 Este roteiro foi escrito para uma IA que nunca viu este projeto e vai ajudar uma pessoa sem conhecimento técnico. Ele basta sozinho.
 
@@ -105,7 +105,8 @@ Esta parte ainda não foi ensaiada.
 3. Criar as variáveis `EMAIL_USUARIO` e `EMAIL_SENHA` (senha de app do Gmail), usadas nos avisos.
 4. Seguir os passos 2 a 7. Os exemplos são apagados.
 5. Convidar primeiro o administrador, pelo painel da Netlify, em Identity, com o mesmo e-mail que está na aba `usuarios`. Só então ele consegue entrar e fazer a conferência do passo 8.
-6. Convidar os demais da mesma forma. A lista e os perfis estão na aba `usuarios`, mas as senhas não: ficavam só no login da Netlify. O administrador aproveita para rever quem deve continuar. Quem não for convidado não entra.
+6. Os formulários do site gravam no endereço antigo do CRM. No repositório `itt-campinas/site-piloto`, trocar `DESTINO`, em `formulario.js`, pelo endereço novo.
+7. Convidar os demais da mesma forma. A lista e os perfis estão na aba `usuarios`, mas as senhas não: ficavam só no login da Netlify. O administrador aproveita para rever quem deve continuar. Quem não for convidado não entra.
 
 O programa também funciona com outro banco Postgres vazio, e cria as tabelas (ensaiado na versão 16). Serve para consultar os dados mesmo sem o aplicativo.
 

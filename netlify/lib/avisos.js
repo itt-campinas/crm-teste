@@ -4,14 +4,18 @@ import { json, soExemplos } from './comum.js'
 
 const dataBR = (iso) => iso.split('-').reverse().join('/')
 
+export const INSTITUTO = 'Instituto Tadao Takahashi'
+const CONTATO = 'contato@institutotadao-itt.org.br'
+
 // Envia pelo Gmail. A conta e a senha de app ficam nas variáveis da Netlify, nunca no código.
-export async function enviarPeloGmail(mensagem) {
+// "publico": mensagem a quem escreveu ao ITT. Vai em nome do instituto, e a réplica volta para o endereço de contato.
+export async function enviarPeloGmail({ publico = false, ...mensagem }) {
   const { EMAIL_USUARIO: user, EMAIL_SENHA: senha } = process.env
   if (!user || !senha) throw Object.assign(new Error('conta de envio ausente'), { semConta: true })
   await nodemailer.createTransport({
     host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass: senha.replace(/\s/g, '') },
     connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 8000,
-  }).sendMail({ from: { name: 'CRM do ITT', address: user }, ...mensagem })
+  }).sendMail({ from: { name: publico ? INSTITUTO : 'CRM do ITT', address: user }, ...(publico && { replyTo: { name: INSTITUTO, address: CONTATO } }), ...mensagem })
 }
 
 const juntar = (partes) => partes.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' e $1')
@@ -56,6 +60,12 @@ export async function avisarMe(pool, usuario, endereco, enviar) {
   }
   return json({ para: usuario })
 }
+
+// Resposta escrita por alguém da equipe a uma entrada.
+export const montarResposta = ({ numero, texto, autor, recebida_em, conteudo }) => ({
+  subject: `[${numero}] Resposta do ${INSTITUTO}`,
+  text: [texto, `${autor}\n${INSTITUTO}`, `Em ${dataBR(recebida_em)}, você nos escreveu:\n${conteudo.split('\n').map((l) => `> ${l}`).join('\n')}`].join('\n\n'),
+})
 
 // Aviso da manhã: cada pessoa recebe uma só mensagem, com o que venceu ou vence hoje. Sem tarefa, sem mensagem.
 // O dia só é marcado depois do envio: se falhar, a próxima execução tenta de novo.
