@@ -1,7 +1,8 @@
 import { $, api, avisar, dados, dataBR, el, gravar, mensagem, mostrarErros, opcoes } from './comum.js'
-import { ASSUNTOS, CANAIS_ENTRADA, diasUteis, validarEntrada } from './dominio.js'
+import { ASSUNTOS, CANAIS_ENTRADA, diasUteis, protocolo, validarEntrada } from './dominio.js'
 import { abrirFicha } from './cadastros.js'
 import { montarLista } from './lista.js'
+import { emLinha, encurtar } from './tarefa.js'
 
 const form = $('form-entrada')
 const campos = form.elements
@@ -16,11 +17,12 @@ export function montarEntradas() {
     aoCriar: abrirEntrada,
     abrir: (r) => abrirFicha('pessoas', pessoaDe(r)),
     colunas: [
+      { rotulo: 'Protocolo', valor: (r) => protocolo(r.id) },
       { rotulo: 'De', valor: (r) => pessoaDe(r)?.nome ?? '–' },
       { rotulo: 'Chegou em', valor: (r) => dataBR(r.recebida_em) },
       { rotulo: 'Assunto', valor: (r) => r.assunto },
       { rotulo: 'Por onde', valor: (r) => r.canal },
-      { rotulo: 'Mensagem', valor: (r) => r.conteudo },
+      { rotulo: 'Mensagem', valor: (r) => encurtar(emLinha(r.conteudo), 160) },
       { rotulo: 'Situação', valor: (r) => r.situacao },
       { rotulo: 'Responsável', valor: (r) => r.responsavel ?? 'Ninguém ainda' },
       { rotulo: 'Prazo', valor: (r) => dataBR(r.prazo) },
@@ -30,7 +32,7 @@ export function montarEntradas() {
       { rotulo: 'Assunto', opcoes: ASSUNTOS.map((a) => [a, a]), aceita: (r, v) => r.assunto === v },
       { rotulo: 'Por onde', opcoes: CANAIS_ENTRADA.map((c) => [c, c]), aceita: (r, v) => r.canal === v },
     ],
-    textoDe: (r) => [pessoaDe(r)?.nome, r.conteudo, r.assunto, r.canal, r.responsavel].join(' '),
+    textoDe: (r) => [protocolo(r.id), pessoaDe(r)?.nome, r.conteudo, r.assunto, r.canal, r.responsavel].join(' '),
   })
 }
 export const mostrarEntradas = () => mostrar(dados.entradas)

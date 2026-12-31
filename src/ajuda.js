@@ -9,6 +9,7 @@ const AJUDA = {
     textos: [
       'É a tela de trabalho do dia e a primeira que abre. Mostra as tarefas em aberto, separadas em Sem dono, Vencidas, Para hoje e Próximas, cada uma com o que fazer. Em “Responder mensagem”, o campo “De” é quem escreveu ao ITT, seguido do assunto e da mensagem. Nas outras, “Falar com” é a pessoa a procurar. “Responsável” é quem, no ITT, cuida da tarefa.',
       'Comece o dia por ela: fale com a pessoa e clique em “Registrar conversa”, marcando a tarefa como concluída. Se não der para fazer, use “Adiar ou transferir”, que pede o motivo e o guarda no histórico. Dá para ver só as suas tarefas ou as de toda a equipe.',
+      'Numa mensagem que chegou, “Responder por e-mail” mostra o texto completo e envia a sua resposta em nome do instituto. O CRM registra a conversa e conclui a tarefa. Se a pessoa replicar, a mensagem vai para o e-mail de contato do ITT, e não para o CRM: registre-a como uma nova entrada.',
       'O grupo Sem dono aparece para todos: use “Pegar para mim” para assumir a tarefa, ou “Atribuir” para passá-la a alguém. O que passa a noite sem dono é avisado por e-mail aos administradores; os cadastros a completar aparecem ali só como um total.',
       'As tarefas de completar cadastro vêm da carga do Airtable e nascem sem dono. Pegue só as que pretende resolver nos próximos dias, porque a tarefa que você pega deixa de estar disponível para os outros. Corrija a ficha e clique em “Concluir”, dizendo o que foi feito ou que o dado não foi localizado. Como ninguém falou com a pessoa, a data do último contato não muda. Se falou, use “Registrar conversa”.',
     ],
@@ -18,7 +19,8 @@ const AJUDA = {
     icone: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>',
     textos: [
       'Guarda o que chega ao ITT: um pedido de informação, uma oferta de doação, alguém que quer ser voluntário. Quando algo chegar, clique em “Nova entrada” e anote quem é, por onde veio, o assunto e o que disse. Se a pessoa ainda não tem ficha, ela é criada ali mesmo.',
-      'O CRM abre sozinho a tarefa de responder, com prazo sugerido de dois dias úteis desde a chegada. Se você não souber quem deve responder, deixe sem dono: ela aparece para todos em Minha fila. A entrada passa a “Respondida” quando essa tarefa é concluída. Por enquanto, o registro é feito à mão.',
+      'O CRM abre sozinho a tarefa de responder, com prazo sugerido de dois dias úteis desde a chegada. Se você não souber quem deve responder, deixe sem dono: ela aparece para todos em Minha fila. A entrada passa a “Respondida” quando essa tarefa é concluída. O que chega pelos formulários do site entra sozinho, sem ninguém digitar, e a pessoa recebe um e-mail com o número de protocolo e o prazo de dois dias úteis. O resto é registrado à mão.',
+      'Rede social não é porta de entrada: a quem escreve por lá, indique o Fale com o ITT. Se for algo valioso demais para arriscar, como uma oferta de patrocínio, registre você mesmo, com “Outro” em “Por onde chegou”.',
     ],
   },
   pessoas: {

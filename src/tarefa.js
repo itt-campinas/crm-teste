@@ -1,5 +1,5 @@
 import { dados, dataBR, el } from './comum.js'
-import { SEM_CONVERSA } from './dominio.js'
+import { protocolo, SEM_CONVERSA } from './dominio.js'
 
 // Como uma tarefa se apresenta. Todo dado leva o nome do que ele é, para quem abre o CRM pela primeira vez.
 const TITULOS = {
@@ -11,6 +11,8 @@ const TITULOS = {
 export const tituloDe = (t) => TITULOS[t.fila] ?? t.fila
 
 const dias = (de, ate) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5)
+// Uma resposta por linha no original; na lista, separadas por um ponto, para não se misturarem.
+export const emLinha = (s) => s.replace(/\s*\n\s*/g, ' · ')
 export const encurtar = (s, n) => (s.length > n ? `${s.slice(0, n).trimEnd()}…` : s)
 
 function quando(t) {
@@ -20,7 +22,8 @@ function quando(t) {
 }
 
 const assuntoDe = (t) => (t.entrada
-  ? [['Assunto', t.entrada.assunto], ['Mensagem', encurtar(t.entrada.conteudo, 200)], ['Chegou em', `${dataBR(t.entrada.recebida_em)}, por ${t.entrada.canal}`]]
+  ? [['Protocolo', protocolo(t.entrada.id)], ['Assunto', t.entrada.assunto], ['Mensagem', encurtar(emLinha(t.entrada.conteudo), 200)], ['Chegou em', `${dataBR(t.entrada.recebida_em)}, por ${t.entrada.canal}`],
+    ...(t.entrada.canal === 'Site' && !t.entrada.confirmada && t.entrada.autor === 'Formulário do site' ? [['Aviso', 'O e-mail automático com o protocolo não foi enviado.']] : [])]
   : [['O que fazer', t.descricao]])
 
 const andamentoDe = (t) => [

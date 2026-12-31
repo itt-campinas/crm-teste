@@ -121,6 +121,7 @@ dialog form{display:grid;gap:16px}
 .campos dt{color:var(--cinza);font-size:.875rem;line-height:1.7}
 .campos dd{margin:0}
 .campos .ligacao{min-height:0;padding:0}
+.citacao{max-height:11em;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;padding:10px 14px;border-left:4px solid var(--cinza);background:var(--zebra)}
 .resumo-tarefa,.eventos .campos{margin-top:4px}
 .resumo-tarefa{display:grid;gap:3px}
 .detalhe{color:var(--cinza);font-size:.9rem}

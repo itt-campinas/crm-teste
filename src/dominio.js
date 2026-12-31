@@ -1,10 +1,14 @@
 // Regras usadas tanto pela tela quanto pelo servidor.
 export const CANAIS = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Facebook', 'LinkedIn', 'Presencial', 'Outro']
-// Pelo site chega um pedido, mas não se conversa.
-export const CANAIS_ENTRADA = ['WhatsApp', 'Telefone', 'E-mail', 'Instagram', 'Facebook', 'LinkedIn', 'Site', 'Presencial', 'Outro']
+// As portas de entrada. Rede social não é porta: quem escreve por lá recebe o endereço do Fale com o ITT.
+// Um pedido valioso que chegue por mensagem privada entra como "Outro".
+export const CANAIS_ENTRADA = ['Site', 'E-mail', 'WhatsApp', 'Telefone', 'Presencial', 'Outro']
 export const ASSUNTOS = ['Doação', 'Voluntariado', 'Cursos', 'Parceria', 'Informação', 'Outro']
 export const PERFIS = ['Equipe', 'Captação', 'Administrador']
 export const FILAS = ['Responder entradas', 'Agradecer', 'Primeiro contato', 'Retorno aguardado', 'Completar cadastro', 'Doação mensal']
+
+// O número que a pessoa recebe. Vem do número da entrada, e por isso não se repete.
+export const protocolo = (entrada) => `ITT-${String(entrada).padStart(5, '0')}`
 
 const ENVIO = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const texto = (valor) => (typeof valor === 'string' ? valor.trim() : '')
@@ -81,6 +85,15 @@ export function validarConclusao(entrada) {
   if (!nota) erros.nota = 'Diga o que foi feito, ou que o dado não foi localizado.'
   else if ([...nota].length > 500) erros.nota = 'Use no máximo 500 caracteres.'
   return { dados: { nota }, erros: ouNulo(erros) }
+}
+
+// Resposta por e-mail, escrita dentro do CRM. O texto vira a conversa, por isso tem o mesmo limite.
+export function validarResposta(entrada) {
+  const texto = (typeof entrada?.texto === 'string' ? entrada.texto : '').trim()
+  const erros = {}
+  if (!texto) erros.texto = 'Escreva a resposta.'
+  else if ([...texto].length > 2000) erros.texto = 'Use no máximo 2000 caracteres.'
+  return { dados: { texto }, erros: ouNulo(erros) }
 }
 
 // Algo que chegou ao ITT, de alguém já cadastrado ou de um contato novo.

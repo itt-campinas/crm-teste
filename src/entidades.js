@@ -2,7 +2,7 @@
 // para criar um campo, basta incluí-lo aqui e na migração do banco.
 import { dataValida } from './dominio.js'
 
-const ORIGENS = ['Evento ITT', 'Indicação', 'Formulário web', 'Importado', 'Outro']
+const ORIGENS = ['Evento ITT', 'Indicação', 'Instagram', 'Facebook', 'LinkedIn', 'Escola', 'Cartaz', 'Busca na internet', 'Formulário web', 'Importado', 'Outro']
 const RELACIONAMENTO = ['Em prospecção', 'Ativo', 'Inativo', 'Encerrado']
 
 // tipo: texto, longo, email, telefone, link, cpf, cnpj, data, dia (do mês), valor, opcao, opcoes, simnao, usuario (alguém da equipe) ou ref (ligação com outro cadastro).
