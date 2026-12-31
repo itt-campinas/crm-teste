@@ -1,6 +1,6 @@
 # CRM do ITT (teste)
 
-**Versão 1.2, de 30/12/2026 às 3h.**
+**Versão 1.3, de 31/12/2026 às 18h.**
 
 Aplicativo de relacionamento do Instituto Tadao Takahashi. Este repositório **nunca** contém dados reais.
 
